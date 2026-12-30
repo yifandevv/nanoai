@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <title>Nano AI — by YifanTzyy • Owner PilxTzy</title>
+  <title>NanoAi — by YifanTzyy • Owner PilxTzy</title>
   <meta name="theme-color" content="#000000" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     /* ==========================================================================
        CSS VARIABLES & STRICT MONOCHROME (BLACK & WHITE) DESIGN TOKENS
@@ -541,7 +542,13 @@
       padding: 24px 20px 32px;
       display: flex;
       flex-direction: column;
-      scroll-behavior: smooth;
+      scroll-behavior: auto;
+      overflow-anchor: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .message-row.ai.is-streaming .bubble {
+      contain: layout style;
+      will-change: contents;
     }
 
     .messages-inner {
@@ -1465,6 +1472,703 @@
       .token-indicator { font-size:10px; padding:0 4px; }
       .token-indicator span:last-child { text-align:right; }
     }
+
+    /* ==========================================================================
+       V2.1 UPGRADE: PLUGIN MENU, ACTIVE SKILL CHIPS, UNIVERSAL FILES, SETTINGS
+       ========================================================================== */
+    :root { --chat-font-size: 14px; }
+    .bubble { font-size: var(--chat-font-size); }
+
+    .sidebar-search-wrap { padding: 0 16px 8px; }
+    .sidebar-search {
+      width: 100%; background: #0b0b0b; border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm); padding: 7px 10px; color: var(--text-primary);
+      font-family: inherit; font-size: 12.5px; outline: none; transition: var(--transition);
+    }
+    .sidebar-search:focus { border-color: var(--border-hover); background: #111; }
+    .sidebar-search::placeholder { color: var(--text-muted); }
+
+    .active-skills-bar {
+      max-width: 760px; margin: 0 auto 7px; display: flex;
+      align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .active-skills-bar[hidden] { display: none; }
+    .skill-pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 9px;
+      background: #141414; border: 1px solid #404040; border-radius: 99px;
+      font-size: 11.5px; color: #f4f4f5; max-width: 220px;
+    }
+    .skill-pill-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .skill-pill-remove {
+      background: transparent; border: 0; color: #a3a3a3; cursor: pointer;
+      font-size: 14px; line-height: 1; padding: 0 2px; display: inline-flex; align-items: center;
+    }
+    .skill-pill-remove:hover { color: #fff; }
+
+    .msg-file-list { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .msg-file-badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+      border-radius: 6px; font-size: 11px; background: rgba(0, 0, 0, 0.14);
+      border: 1px solid rgba(0, 0, 0, 0.22); color: #171717; max-width: 100%;
+    }
+    .msg-file-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+    .attachment-chip-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .attachment-chip-sub { font-size: 10px; color: #888; }
+    .attachment-type-badge {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 34px;
+      height: 28px; padding: 0 5px; border-radius: 5px; background: #1f1f1f;
+      border: 1px solid #3a3a3a; color: #fff; font-size: 9.5px; font-weight: 700;
+      letter-spacing: 0.03em; text-transform: uppercase; flex-shrink: 0;
+    }
+
+    .input-section { position: relative; }
+    .plugin-menu-wrap { position: relative; max-width: 760px; margin: 0 auto; }
+    .plugin-menu-btn { position: relative; }
+    .plugin-menu-btn.has-active { border-color: #d4d4d8; color: #fff; background: #242424; }
+    .plugin-count-dot {
+      position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 99px; background: #ffffff; color: #000000; font-size: 9.5px; font-weight: 800;
+      display: none; align-items: center; justify-content: center; border: 1px solid #000;
+    }
+    .plugin-menu-btn.has-active .plugin-count-dot { display: inline-flex; }
+    .plugin-popover {
+      position: absolute; bottom: calc(100% + 8px); left: 0; right: 0;
+      max-height: min(56vh, 420px); overflow-y: auto; background: #0a0a0a;
+      border: 1px solid #404040; border-radius: 12px; padding: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.92); z-index: 90;
+      display: none; flex-direction: column; gap: 8px;
+    }
+    .plugin-popover.open { display: flex; }
+    .plugin-popover-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding-bottom: 8px; border-bottom: 1px solid #262626;
+    }
+    .plugin-popover-header strong { font-size: 13px; color: #fff; }
+    .plugin-popover-header small { color: #888; font-size: 11px; display: block; }
+    .plugin-popover-group-label {
+      font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; color: #737373; padding: 2px 4px 0;
+    }
+    .plugin-popover-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; background: #111; border: 1px solid #262626;
+      border-radius: 9px; transition: var(--transition);
+    }
+    .plugin-popover-item:hover { border-color: #52525b; background: #171717; }
+    .plugin-popover-item.is-active { border-color: #d4d4d8; background: #191919; }
+    .plugin-item-main { min-width: 0; flex: 1; cursor: pointer; }
+    .plugin-item-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #fff; }
+    .plugin-item-desc { font-size: 11px; color: #9ca3af; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .plugin-item-btns { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .plugin-src-badge {
+      font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 4px;
+      background: #222; border: 1px solid #3f3f46; color: #e4e4e7; text-transform: uppercase;
+    }
+    .plugin-mini-btn {
+      padding: 5px 8px; border-radius: 6px; border: 1px solid #3a3a3a;
+      background: #1a1a1a; color: #e5e5e5; font-size: 11px; font-family: inherit;
+      cursor: pointer; white-space: nowrap;
+    }
+    .plugin-mini-btn:hover { background: #2c2c2c; color: #fff; }
+    .plugin-mini-btn.active { background: #ffffff; color: #000000; border-color: #ffffff; font-weight: 700; }
+    .plugin-empty-state {
+      font-size: 11.5px; color: #888; padding: 8px 6px; text-align: center;
+      border: 1px dashed #2e2e2e; border-radius: 8px;
+    }
+
+    .settings-nav-pills { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 4px; scrollbar-width: none; }
+    .settings-nav-pills::-webkit-scrollbar { display: none; }
+    .settings-nav-pill {
+      flex: 0 0 auto; padding: 5px 10px; border-radius: 99px; border: 1px solid #2f2f2f;
+      background: #121212; color: #b4b4b4; font-size: 11.5px; font-family: inherit;
+      cursor: pointer; transition: var(--transition);
+    }
+    .settings-nav-pill:hover { border-color: #666; color: #fff; background: #1c1c1c; }
+
+    .skill-upload-zone {
+      border: 1.5px dashed #3f3f46; background: #0d0d0d; border-radius: 10px;
+      padding: 14px; text-align: center; cursor: pointer; transition: var(--transition); margin-bottom: 12px;
+    }
+    .skill-upload-zone:hover, .skill-upload-zone.dragover { border-color: #ffffff; background: #161616; }
+    .skill-upload-zone strong { display: block; font-size: 12.5px; color: #fff; }
+    .skill-upload-zone small { display: block; font-size: 11px; color: #9ca3af; margin-top: 3px; }
+    .plugin-row-card { padding: 10px 11px; margin-top: 8px; background: #111; border: 1px solid #292929; border-radius: 10px; }
+    .plugin-row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .plugin-row-top strong { color: #fff; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .plugin-row-top small { display: block; color: #9ca3af; font-size: 11px; margin-top: 3px; line-height: 1.4; }
+    .plugin-row-meta {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid #202020;
+    }
+    .plugin-chat-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: #d4d4d8; cursor: pointer; }
+    .plugin-chat-toggle input { accent-color: #fff; }
+    .plugin-view-body {
+      max-height: 55vh; overflow-y: auto; background: #000; border: 1px solid #2a2a2a;
+      border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 11.5px;
+      color: #e4e4e7; white-space: pre-wrap; word-break: break-word; margin: 10px 0 14px;
+    }
+
+    @media (max-width: 600px) {
+      .plugin-popover { left: 0; right: 0; max-height: 60dvh; }
+      .plugin-popover-item { flex-direction: column; align-items: flex-start; }
+      .plugin-item-btns { width: 100%; justify-content: flex-end; }
+    }
+
+
+    /* ==========================================================================
+       V2.2 UPGRADE: THINKING, ARTIFACTS PANEL, PROJECTS, TOOLS, BRANCHING
+       ========================================================================== */
+    /* Thinking Accordion */
+    .thinking-box {
+      margin: 0 0 10px;
+      border: 1px solid #2b2b2b;
+      border-radius: 9px;
+      background: #0d0d0d;
+      overflow: hidden;
+    }
+    .thinking-box > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 7px 11px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #a3a3a3;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      user-select: none;
+    }
+    .thinking-box > summary::-webkit-details-marker { display: none; }
+    .thinking-box > summary::after {
+      content: '▸';
+      margin-left: auto;
+      font-size: 11px;
+      transition: transform 0.15s ease;
+    }
+    .thinking-box[open] > summary::after { transform: rotate(90deg); }
+    .thinking-box[open] > summary { border-bottom: 1px solid #222; color: #e5e5e5; }
+    .thinking-body {
+      padding: 9px 11px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #a3a3a3;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .think-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: #d4d4d8;
+      animation: typingBounce 1.1s infinite ease-in-out both;
+    }
+    .thinking-box:not(.is-thinking) .think-dot { animation: none; background: #737373; }
+
+    /* Tool call status chip inside bubble */
+    .tool-status-list { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+    .tool-status-chip {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px;
+      border-radius: 99px; background: #161616; border: 1px solid #333;
+      font-size: 11px; color: #d4d4d8;
+    }
+
+    /* Artifact card inside AI bubble */
+    .artifact-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin: 8px 0; padding: 10px 12px;
+      background: #121212; border: 1px solid #383838; border-radius: 10px;
+      cursor: pointer; transition: var(--transition);
+    }
+    .artifact-card:hover { background: #1a1a1a; border-color: #737373; }
+    .artifact-card-info { min-width: 0; }
+    .artifact-card-info strong { display: block; font-size: 12.5px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .artifact-card-info small { display: block; font-size: 11px; color: #8c8c8c; margin-top: 2px; }
+    .artifact-card-btn {
+      padding: 5px 10px; border-radius: 7px; border: 1px solid #52525b;
+      background: #ffffff; color: #000000; font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+
+    /* Artifacts Side-Panel */
+    .artifacts-panel {
+      width: 0; min-width: 0; height: 100%; overflow: hidden;
+      background: #080808; border-left: 0 solid var(--border-color);
+      display: flex; flex-direction: column;
+      transition: width 0.2s ease, min-width 0.2s ease;
+      z-index: 55;
+    }
+    .artifacts-panel.open {
+      width: min(46vw, 600px); min-width: 340px;
+      border-left-width: 1px;
+    }
+    .artifacts-toolbar {
+      height: 54px; min-height: 54px; padding: 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-bottom: 1px solid var(--border-color); background: #000;
+    }
+    .artifacts-title-wrap { min-width: 0; flex: 1; }
+    .artifacts-title { font-size: 13px; font-weight: 700; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .artifacts-sub { font-size: 10.5px; color: #888; }
+    .artifacts-controls { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .artifacts-tabs {
+      display: flex; gap: 4px; padding: 8px 12px;
+      border-bottom: 1px solid #1f1f1f; background: #050505;
+    }
+    .art-tab-btn {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid #2e2e2e;
+      background: #111; color: #a3a3a3; font-size: 11.5px; font-family: inherit; cursor: pointer;
+    }
+    .art-tab-btn.active { background: #fff; color: #000; border-color: #fff; font-weight: 700; }
+    .art-ver-select {
+      background: #111; color: #eee; border: 1px solid #333;
+      border-radius: 6px; padding: 4px 6px; font-size: 11px; margin-left: auto;
+    }
+    .artifacts-body { flex: 1; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+    .artifacts-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+    .artifacts-code {
+      flex: 1; margin: 0; padding: 14px; overflow: auto;
+      background: #000; color: #f4f4f5; font-family: var(--font-mono);
+      font-size: 12px; line-height: 1.55; white-space: pre;
+    }
+    .artifacts-md {
+      flex: 1; padding: 18px; overflow-y: auto; color: #eee;
+      font-size: 14px; line-height: 1.6;
+    }
+    .artifacts-hidden { display: none !important; }
+
+    /* Projects bar in sidebar */
+    .projects-wrap { padding: 0 12px 6px; }
+    .projects-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2px 4px 5px;
+    }
+    .projects-header span {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-muted);
+    }
+    .projects-add-btn {
+      background: transparent; border: 1px solid #333; color: #ccc;
+      border-radius: 5px; padding: 2px 7px; font-size: 10.5px; cursor: pointer;
+    }
+    .projects-add-btn:hover { background: #1d1d1d; color: #fff; }
+    .projects-list { display: flex; flex-direction: column; gap: 3px; max-height: 130px; overflow-y: auto; }
+    .project-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; border-radius: 6px; cursor: pointer;
+      color: var(--text-secondary); border: 1px solid transparent; font-size: 12.5px;
+    }
+    .project-item:hover { background: var(--card-hover); color: #fff; }
+    .project-item.active { background: #141414; border-color: var(--border-hover); color: #fff; }
+    .project-item-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .project-edit-btn {
+      background: transparent; border: 0; color: #737373; cursor: pointer;
+      font-size: 11px; padding: 2px 4px; border-radius: 4px;
+    }
+    .project-edit-btn:hover { color: #fff; background: #262626; }
+    .project-active-banner {
+      max-width: 760px; margin: 0 auto 6px; padding: 5px 10px;
+      background: #111; border: 1px solid #333; border-radius: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11.5px; color: #d4d4d8;
+    }
+    .project-active-banner[hidden] { display: none; }
+    .compact-btn {
+      background: transparent; border: 1px solid #333; color: #bbb;
+      border-radius: 5px; padding: 1px 7px; font-size: 10px; cursor: pointer; margin-left: 6px;
+    }
+    .compact-btn:hover { background: #1f1f1f; color: #fff; }
+
+    @media (max-width: 900px) {
+      .artifacts-panel.open {
+        position: fixed; inset: 0; width: 100vw; min-width: 0; z-index: 160;
+      }
+    }
+
+
+    /* ========================================================================
+       NANOAI EDITORIAL READING & ARTIFACTS SPLIT-VIEW POLISH
+       ======================================================================== */
+    .messages-inner {
+      max-width: 740px !important;
+      gap: 26px !important;
+      padding: 20px 0 40px;
+    }
+
+    /* User message: kembalikan kontras asli yang bersih & tajam */
+    .message-row.user .bubble {
+      background: var(--user-bubble) !important;
+      color: var(--user-text) !important;
+      border: none !important;
+      border-radius: 18px !important;
+      border-bottom-right-radius: 4px !important;
+      padding: 11px 16px !important;
+      max-width: min(82%, 560px) !important;
+      line-height: 1.58 !important;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.24);
+    }
+
+    /* AI message: unboxed editorial reading flow (tanpa kotak) */
+    .message-row.ai {
+      gap: 12px !important;
+      align-items: flex-start !important;
+    }
+    .message-row.ai .ai-avatar {
+      width: 26px !important;
+      height: 26px !important;
+      min-width: 26px !important;
+      margin-top: 3px !important;
+      border-radius: 50% !important;
+      background: #141414 !important;
+      border: 1px solid rgba(255,255,255,0.12) !important;
+    }
+    .message-row.ai .bubble {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      border-radius: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      line-height: 1.72 !important;
+      letter-spacing: 0.004em;
+      color: #efefef;
+    }
+    .message-row.ai .bubble p {
+      margin: 0 0 13px !important;
+    }
+    .message-row.ai .bubble p:last-child {
+      margin-bottom: 0 !important;
+    }
+    .message-row.ai .bubble h1,
+    .message-row.ai .bubble h2,
+    .message-row.ai .bubble h3 {
+      margin: 20px 0 8px !important;
+      letter-spacing: -0.015em;
+      font-weight: 600 !important;
+    }
+    .message-row.ai .bubble ul,
+    .message-row.ai .bubble ol {
+      margin: 8px 0 14px !important;
+      padding-left: 20px !important;
+    }
+    .message-row.ai .bubble li {
+      margin-bottom: 5px !important;
+    }
+
+    /* Action bar: tenang dan rapi, muncul tegas saat hover */
+    .message-row .msg-actions {
+      opacity: 0.42;
+      transition: opacity 0.16s ease;
+      margin-top: 8px;
+    }
+    .message-row:hover .msg-actions,
+    .message-row:focus-within .msg-actions {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      .message-row .msg-actions { opacity: 0.78; }
+    }
+
+    /* Thinking accordion: garis tipis vertikal minimal, bukan kotak berat */
+    .thinking-box {
+      border: none !important;
+      background: transparent !important;
+      margin: 0 0 14px !important;
+      border-radius: 0 !important;
+    }
+    .thinking-box > summary {
+      padding: 4px 0 !important;
+      color: #9e9e9e !important;
+      font-size: 12px !important;
+      font-weight: 500 !important;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 8px;
+      transition: color 0.15s ease;
+    }
+    .thinking-box > summary:hover {
+      color: #ffffff !important;
+    }
+    .thinking-content {
+      margin: 6px 0 2px 4px !important;
+      padding: 4px 0 4px 14px !important;
+      border-left: 2px solid rgba(255,255,255,0.14) !important;
+      border-top: none !important;
+      background: transparent !important;
+      color: #a4a4a4 !important;
+      font-size: 12.5px !important;
+      line-height: 1.62 !important;
+    }
+
+    /* Code blocks: crisp dark frame */
+    .message-row.ai .bubble pre {
+      background: #0f0f0f !important;
+      border: 1px solid rgba(255,255,255,0.09) !important;
+      border-radius: 12px !important;
+      margin: 14px 0 !important;
+      overflow: hidden;
+    }
+
+    /* In-chat Artifact Card: tile elegan mirip workspace card */
+    .artifact-card {
+      background: linear-gradient(180deg, #151515 0%, #101010 100%) !important;
+      border: 1px solid rgba(255,255,255,0.12) !important;
+      border-radius: 14px !important;
+      padding: 13px 15px !important;
+      margin: 14px 0 !important;
+      max-width: 440px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.28);
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease !important;
+    }
+    .artifact-card:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,0.28) !important;
+      background: linear-gradient(180deg, #1a1a1a 0%, #131313 100%) !important;
+    }
+    .artifact-card .ac-title {
+      font-size: 13.5px !important;
+      font-weight: 600 !important;
+      color: #f5f5f5 !important;
+    }
+    .artifact-card .ac-meta {
+      font-size: 11.5px !important;
+      color: #8f8f8f !important;
+    }
+
+    /* Artifacts Split Side-Panel: smooth rounded floating workspace */
+    @media (min-width: 861px) {
+      .artifacts-panel.open {
+        width: clamp(420px, 46vw, 720px) !important;
+        min-width: 400px !important;
+        padding: 10px 10px 10px 0;
+        background: transparent !important;
+        border-left: none !important;
+      }
+      .artifacts-panel.open.expanded {
+        position: fixed !important;
+        inset: 10px !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 0 !important;
+        z-index: 120 !important;
+      }
+      .artifacts-panel.open > .art-head,
+      .artifacts-panel.open > .art-body {
+        background: #0c0c0c;
+        border-left: 1px solid rgba(255,255,255,0.12);
+        border-right: 1px solid rgba(255,255,255,0.12);
+      }
+      .artifacts-panel.open > .art-head {
+        border-top: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px 14px 0 0;
+        padding: 10px 14px;
+      }
+      .artifacts-panel.open > .art-body {
+        border-bottom: 1px solid rgba(255,255,255,0.12);
+        border-radius: 0 0 14px 14px;
+        overflow: hidden;
+      }
+    }
+    .art-tabs {
+      background: #161616 !important;
+      border: 1px solid rgba(255,255,255,0.09) !important;
+      border-radius: 999px !important;
+      padding: 2px !important;
+    }
+    .art-tab {
+      border-radius: 999px !important;
+      padding: 4px 12px !important;
+      font-size: 11.5px !important;
+    }
+    .art-tab.active {
+      background: #f5f5f5 !important;
+      color: #090909 !important;
+      font-weight: 600 !important;
+    }
+    .art-btn-expand {
+      width: 28px; height: 28px; border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: transparent; color: #bdbdbd;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; font-size: 13px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .art-btn-expand:hover {
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+    }
+
+    /* Thinking loading spinner & shimmer */
+    @keyframes thinkSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes thinkShimmer {
+      0% { background-position: 100% 0; }
+      100% { background-position: -100% 0; }
+    }
+    .think-spinner {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(255,255,255,0.18);
+      border-top-color: #ffffff;
+      animation: thinkSpin 0.72s linear infinite;
+      flex-shrink: 0;
+      display: inline-block;
+      will-change: transform;
+    }
+    .think-label-live {
+      background: linear-gradient(90deg, #9a9a9a 0%, #ffffff 48%, #9a9a9a 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: thinkShimmer 1.6s linear infinite;
+      font-weight: 500;
+    }
+    .think-done-icon {
+      width: 13px;
+      height: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #a8a8a8;
+      flex-shrink: 0;
+    }
+    .thinking-box.is-thinking > summary {
+      color: #e5e5e5 !important;
+    }
+    .thinking-box .thinking-body {
+      margin: 6px 0 4px 6px !important;
+      padding: 4px 0 4px 14px !important;
+      border-left: 2px solid rgba(255,255,255,0.14) !important;
+      border-top: none !important;
+      background: transparent !important;
+      color: #a4a4a4 !important;
+      font-size: 12.5px !important;
+      line-height: 1.62 !important;
+    }
+    .thinking-box.is-thinking .thinking-body {
+      border-left-color: rgba(255,255,255,0.34) !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .think-spinner, .think-label-live { animation: none; }
+      .think-label-live { color: #d4d4d4; background: none; }
+    }
+
+    /* Artifact UI icon badge */
+    .art-icon-badge {
+      width: 34px;
+      height: 34px;
+      min-width: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #f0f0f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .art-icon-badge svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+    }
+    .artifact-card-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+      flex: 1;
+    }
+    .artifacts-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+    .artifacts-header-left .art-icon-badge {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      border-radius: 8px;
+    }
+    .artifacts-header-left .art-icon-badge svg {
+      width: 15px;
+      height: 15px;
+    }
+    @media (min-width: 861px) {
+      .artifacts-panel.open > .artifacts-toolbar {
+        background: #0c0c0c;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-radius: 14px 14px 0 0;
+        padding: 10px 14px;
+      }
+      .artifacts-panel.open > .artifacts-body {
+        background: #0c0c0c;
+        border-left: 1px solid rgba(255,255,255,0.12);
+        border-right: 1px solid rgba(255,255,255,0.12);
+        border-bottom: 1px solid rgba(255,255,255,0.12);
+        border-radius: 0 0 14px 14px;
+      }
+    }
+
+    /* Continue truncated response bar */
+    .continue-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      font-size: 12px;
+      color: #b8b8b8;
+      flex-wrap: wrap;
+    }
+    .continue-bar-info {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .continue-bar-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #e5e5e5;
+      flex-shrink: 0;
+    }
+    .continue-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28);
+      background: #f5f5f5;
+      color: #090909;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.14s ease, background 0.14s ease;
+    }
+    .continue-btn:hover {
+      background: #ffffff;
+      transform: translateY(-1px);
+    }
+    .continue-btn:active {
+      transform: translateY(0);
+    }
+    .continue-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
 </style>
 </head>
 <body>
@@ -1476,7 +2180,7 @@
         <circle cx="24" cy="24" r="19" fill="none" stroke="#292929" stroke-width="4" />
         <path d="M24 5a19 19 0 0 1 19 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" />
       </svg>
-      <div class="loader-title">Menyiapkan Nano AI</div>
+      <div class="loader-title">Menyiapkan NanoAi</div>
       <div class="loader-subtitle">Tunggu sebentar, dashboard sedang dimuat...</div>
       <div class="loader-visits">
         <a class="loader-visit" href="https://instagram.com/devkynax" target="_blank" rel="noopener noreferrer">
@@ -1508,11 +2212,11 @@
          ====================================================================== -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
-        <div class="brand-logo" onclick="openAboutModal()" title="Tentang Nano AI">
+        <div class="brand-logo" onclick="openAboutModal()" title="Tentang NanoAi">
           <div class="brand-icon">
-            <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI Logo" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+            <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="NanoAi Logo" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
           </div>
-          <span class="brand-title">Nano AI</span>
+          <span class="brand-title">NanoAi</span>
         </div>
         <button id="closeSidebarMobileBtn" class="icon-btn" title="Tutup Sidebar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
@@ -1526,6 +2230,14 @@
         </button>
       </div>
 
+      <div class="sidebar-search-wrap"><input id="sidebarSearch" class="sidebar-search" type="search" placeholder="Cari riwayat chat..." aria-label="Cari riwayat chat"></div>
+      <div class="projects-wrap">
+        <div class="projects-header">
+          <span>Projects</span>
+          <button id="addProjectBtn" class="projects-add-btn" type="button">+ Project</button>
+        </div>
+        <div id="projectsList" class="projects-list"></div>
+      </div>
       <div class="history-label">Riwayat Obrolan</div>
       <div id="chatHistoryList" class="chat-history-list">
         <!-- Rendered dynamically by JS -->
@@ -1622,21 +2334,26 @@
 
       <!-- Input Section -->
       <div class="input-section">
+        <div id="projectActiveBanner" class="project-active-banner" hidden></div>
+        <div id="activeSkillsBar" class="active-skills-bar" hidden></div>
         <div id="attachmentPreview" class="attachment-preview" hidden></div>
-        <div class="input-box-container">
-          <input id="imageUpload" type="file" accept="image/*" hidden>
-          <input id="documentUpload" type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
-          <textarea
-            id="chatInput"
-            class="chat-textarea"
-            rows="1"
-            placeholder="Ketik pesan... (Shift+Enter / Ctrl+Enter buat kirim)"
-          ></textarea>
-          <div class="input-actions">
-            <button id="imageUploadBtn" class="attach-btn" type="button" title="Upload gambar" aria-label="Upload gambar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7L11 20.9a6 6 0 0 1-8.5-8.5L13 1.9"/></svg></button>
-            <button id="documentUploadBtn" class="attach-btn" type="button" title="Upload PDF atau TXT" aria-label="Upload dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h7M9 17h7"/></svg></button>
-          </div>
-          <button id="promptLibraryBtn" class="attach-btn" type="button" title="Prompt Library" aria-label="Prompt Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></button>
+        <div class="plugin-menu-wrap">
+          <div id="pluginPopover" class="plugin-popover" role="dialog" aria-label="Menu Plugin dan Skill"></div>
+          <div class="input-box-container">
+            <input id="imageUpload" type="file" accept="image/*" multiple hidden>
+            <input id="documentUpload" type="file" multiple hidden>
+            <textarea
+              id="chatInput"
+              class="chat-textarea"
+              rows="1"
+              placeholder="Ketik pesan atau / untuk plugin... (Shift+Enter / Ctrl+Enter kirim)"
+            ></textarea>
+            <div class="input-actions">
+              <button id="imageUploadBtn" class="attach-btn" type="button" title="Upload gambar" aria-label="Upload gambar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7L11 20.9a6 6 0 0 1-8.5-8.5L13 1.9"/></svg></button>
+              <button id="documentUploadBtn" class="attach-btn" type="button" title="Upload semua file (ZIP, SKILL, JS, HTML, MD, PDF, dll.)" aria-label="Upload file apa saja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h7M9 17h7"/></svg></button>
+              <button id="pluginMenuBtn" class="attach-btn plugin-menu-btn" type="button" title="Menu Plugin & Skill" aria-label="Menu Plugin dan Skill" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7Z"/><path d="M12 17v5"/></svg><span id="pluginCountDot" class="plugin-count-dot">0</span></button>
+            </div>
+            <button id="promptLibraryBtn" class="attach-btn" type="button" title="Prompt Library" aria-label="Prompt Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></button>
           <button id="micBtn" class="btn-mic" title="Input Suara" aria-label="Mulai input suara">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
           </button>
@@ -1646,14 +2363,46 @@
           <button id="stopBtn" class="btn-stop" title="Hentikan Respon">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
           </button>
+          </div>
         </div>
         <div id="tokenIndicator" class="token-indicator" aria-live="off"></div>
         <div class="input-hint">
-          Nano AI ditenagai Groq API • Ganti persona lewat tombol di header.
+          NanoAi Engine • Klik ikon colokan atau ketik / untuk menu Plugin & Skill.
         </div>
       </div>
-      <div id="dropOverlay" class="drop-overlay" aria-hidden="true">Lepas file di sini: gambar, PDF, atau TXT</div>
+      <div id="dropOverlay" class="drop-overlay" aria-hidden="true">Lepas file di sini: semua format (ZIP, SKILL, JS, HTML, MD, PDF, gambar, dll.)</div>
     </main>
+
+    <!-- ARTIFACTS SIDE PANEL -->
+    <aside id="artifactsPanel" class="artifacts-panel" aria-label="Artifacts Panel">
+      <div class="artifacts-toolbar">
+        <div class="artifacts-header-left">
+          <span id="artPanelIcon" class="art-icon-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </span>
+          <div class="artifacts-title-wrap">
+            <div id="artTitle" class="artifacts-title">Artifact</div>
+            <div id="artSub" class="artifacts-sub">Siap dipratinjau</div>
+          </div>
+        </div>
+        <div class="artifacts-controls">
+          <button id="artCopyBtn" class="plugin-mini-btn" type="button">Copy</button>
+          <button id="artDlBtn" class="plugin-mini-btn" type="button">Download</button>
+          <button id="artExpandBtn" class="art-btn-expand" type="button" title="Perbesar / Kembalikan Panel">⤢</button>
+          <button id="artCloseBtn" class="icon-btn" type="button" title="Tutup Artifacts">✕</button>
+        </div>
+      </div>
+      <div class="artifacts-tabs">
+        <button id="artTabPreview" class="art-tab-btn active" type="button">Preview</button>
+        <button id="artTabCode" class="art-tab-btn" type="button">Code</button>
+        <select id="artVersionSelect" class="art-ver-select" aria-label="Versi artifact"></select>
+      </div>
+      <div class="artifacts-body">
+        <iframe id="artFrame" class="artifacts-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+        <div id="artMarkdown" class="artifacts-md artifacts-hidden"></div>
+        <pre id="artCode" class="artifacts-code artifacts-hidden"><code></code></pre>
+      </div>
+    </aside>
     <!-- ========================================================================
          ABOUT MODAL
          ======================================================================== -->
@@ -1661,16 +2410,23 @@
     <div class="modal-card settings-card">
       <div class="modal-header settings-header">
         <div>
-          <div class="modal-title">Pengaturan Nano AI</div>
-          <div class="settings-subtitle">Atur model AI, suara, memori, dan informasi aplikasi.</div>
+          <div class="modal-title">Pengaturan NanoAi</div>
+          <div class="settings-subtitle">Atur model AI, skill plugin, suara, tampilan, memori, dan backup.</div>
         </div>
         <button onclick="closeAboutModal()" class="icon-btn" aria-label="Tutup pengaturan">✕</button>
       </div>
+      <nav class="settings-nav-pills" aria-label="Navigasi pengaturan">
+        <button type="button" class="settings-nav-pill" data-set-jump="secAi">AI & Prompt</button>
+        <button type="button" class="settings-nav-pill" data-set-jump="secPlugin">Plugin & Skill</button>
+        <button type="button" class="settings-nav-pill" data-set-jump="secDisplay">Tampilan</button>
+        <button type="button" class="settings-nav-pill" data-set-jump="secVoice">Suara</button>
+        <button type="button" class="settings-nav-pill" data-set-jump="secBackup">Backup & Data</button>
+      </nav>
 
       <section class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6Zm10 0-4 8h8l-4-8Z"/></svg></span>
-          <div><h3>Persona AI</h3><p>Pilih gaya dan karakter jawaban Nano AI.</p></div>
+          <div><h3>Persona AI</h3><p>Pilih gaya dan karakter jawaban NanoAi.</p></div>
         </div>
         <div class="settings-info-row">
           <div><strong>Pilih Persona</strong><small>Ganti Goblok / Pintar / Logika lewat tombol persona di header chat.</small></div>
@@ -1681,28 +2437,72 @@
       <section class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span>
-          <div><h3>Model Otak AI (Groq)</h3><p>Pilih mesin Groq yang dipakai untuk menjawab.</p></div>
+          <div><h3>Model Otak NanoAi</h3><p>Pilih mesin NanoAi yang dipakai untuk menjawab.</p></div>
         </div>
-        <select id="groqModelSelect" class="settings-groq-select" title="Pilih model Groq" aria-label="Pilih model Groq">
+        <select id="groqModelSelect" class="settings-groq-select" title="Pilih model NanoAi" aria-label="Pilih model NanoAi">
           <option value="fast">Fast · GPT-OSS 20B</option>
           <option value="smart">Smart · GPT-OSS 120B</option>
         </select>
       </section>
 
-      <section class="settings-section">
+      <section id="secAi" class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
-          <div><h3>Kontrol AI</h3><p>Atur kreativitas, panjang jawaban, dan cadangan model.</p></div>
+          <div><h3>Kontrol AI & Instruksi Kustom</h3><p>Atur kreativitas, konteks percakapan, dan aturan khusus untuk AI.</p></div>
         </div>
         <div class="settings-field"><label for="setTemp"><span>Temperature (makin tinggi makin kreatif)</span><strong id="setTempVal">0.7</strong></label><input id="setTemp" class="settings-range" type="range" min="0" max="1.5" step="0.1" value="0.7"></div>
         <div class="settings-field"><label for="setMaxTok"><span>Batas panjang jawaban (token)</span><strong id="setMaxTokVal">Auto</strong></label><input id="setMaxTok" class="settings-range" type="range" min="0" max="16" step="1" value="0"></div>
+        <div class="settings-field">
+          <label for="setContextMsgs"><span>Riwayat konteks yang dikirim</span></label>
+          <select id="setContextMsgs" class="settings-groq-select" aria-label="Batas riwayat konteks">
+            <option value="0">Semua pesan (maksimal)</option>
+            <option value="10">10 pesan terakhir (hemat token)</option>
+            <option value="20">20 pesan terakhir (seimbang)</option>
+            <option value="40">40 pesan terakhir</option>
+            <option value="60">60 pesan terakhir</option>
+          </select>
+        </div>
+        <div class="settings-field">
+          <label for="setCustomPrompt"><span>Instruksi Sistem Kustom (opsional)</span></label>
+          <textarea id="setCustomPrompt" class="settings-input" rows="3" placeholder="Misal: Jawab selalu pakai bahasa Indonesia santai tapi jelas. Kalau bahas kode, sertakan komentar singkat."></textarea>
+        </div>
         <label class="setting-toggle"><span>Auto-fallback ke model Fast kalau kena rate limit / server error</span><input id="setFallback" type="checkbox" checked></label>
+        <div class="settings-field">
+          <label for="setReasoning"><span>Extended Thinking (mode berpikir GPT-OSS)</span></label>
+          <select id="setReasoning" class="settings-groq-select" aria-label="Extended Thinking">
+            <option value="off">Mati (paling cepat)</option>
+            <option value="low">Ringan (low)</option>
+            <option value="medium">Sedang (medium)</option>
+            <option value="high">Dalam (high · paling pintar)</option>
+          </select>
+        </div>
+        <label class="setting-toggle"><span>AI tetap mengingat file lampiran pada pertanyaan lanjutan</span><input id="setKeepFileCtx" type="checkbox" checked></label>
+        <label class="setting-toggle"><span>Auto Tool Calling (AI otomatis pakai waktu, kalkulator, wiki, cuaca, baca link)</span><input id="setAutoTools" type="checkbox" checked></label>
+        <label class="setting-toggle"><span>Auto-Compact konteks otomatis saat token di atas 75%</span><input id="setAutoCompact" type="checkbox" checked></label>
+        <label class="setting-toggle"><span>Buka Artifacts otomatis saat AI membuat kode / HTML panjang</span><input id="setAutoArtifacts" type="checkbox" checked></label>
       </section>
 
-      <section class="settings-section">
+      <section id="secDisplay" class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span>
+          <div><h3>Tampilan & Kontrol Input</h3><p>Sesuaikan ukuran teks chat dan cara mengirim pesan.</p></div>
+        </div>
+        <div class="settings-field">
+          <label for="setFontSize"><span>Ukuran teks percakapan</span></label>
+          <select id="setFontSize" class="settings-groq-select" aria-label="Ukuran teks">
+            <option value="13">Kecil (13px)</option>
+            <option value="14">Normal (14px)</option>
+            <option value="15.5">Sedang Besar (15.5px)</option>
+            <option value="17">Besar (17px)</option>
+          </select>
+        </div>
+        <label class="setting-toggle"><span>Kirim pesan dengan tombol Enter (Shift+Enter = baris baru)</span><input id="setEnterToSend" type="checkbox"></label>
+      </section>
+
+      <section id="secVoice" class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
-          <div><h3>Pengaturan Suara</h3><p>Atur cara Nano AI membacakan jawaban.</p></div>
+          <div><h3>Pengaturan Suara</h3><p>Atur cara NanoAi membacakan jawaban.</p></div>
         </div>
         <div class="settings-info-row">
           <div><strong>Baca Jawaban Otomatis</strong><small>Putar TTS setelah AI selesai menjawab.</small></div>
@@ -1721,28 +2521,37 @@
       <section class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3Z"/><path d="M9 22h6"/></svg></span>
-          <div><h3>Memori</h3><p>Informasi nama yang disimpan oleh Nano AI.</p></div>
+          <div><h3>Memori</h3><p>Informasi nama yang disimpan oleh NanoAi.</p></div>
         </div>
         <div id="settingsMemoryInfo" class="settings-memory-info">Memori belum aktif.</div>
         <button id="clearMemorySettingsBtn" class="settings-danger-btn" type="button">Hapus Memori</button>
       </section>
 
-      <section class="settings-section">
+      <section id="secPlugin" class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7Z"/><path d="M12 17v5"/></svg></span>
-          <div><h3>Plugin</h3><p>Perintah tambahan: ketik di chat, mis. /wiki, /cuaca, /hitung.</p></div>
+          <div><h3>Plugin & Skill</h3><p>Upload skill dari .zip, .skill, .md, .json, atau .txt. Semua tampil di menu plugin chat.</p></div>
+        </div>
+        <div id="skillUploadZone" class="skill-upload-zone" role="button" tabindex="0" aria-label="Upload skill plugin">
+          <strong>+ Upload File Skill / Plugin</strong>
+          <small>Klik atau tarik file <code>.zip</code>, <code>.skill</code>, <code>.md</code>, <code>.json</code>, atau <code>.txt</code> (bisa banyak file sekaligus)</small>
+          <input id="skillFileInput" type="file" accept=".zip,.skill,.md,.markdown,.txt,.json,application/zip,application/json,text/markdown,text/plain" multiple hidden>
         </div>
         <div id="pluginList"></div>
-        <div class="settings-field">
-          <label><span>Plugin kustom (template prompt)</span></label>
-          <input id="plgName" class="settings-input" type="text" placeholder="Nama, mis. Penerjemah" maxlength="30">
-          <input id="plgCmd" class="settings-input" type="text" style="margin-top:6px" placeholder="Perintah tanpa /, mis. terjemah" maxlength="20">
-          <textarea id="plgTpl" class="settings-input" style="margin-top:6px" rows="3" placeholder="Template. Pakai {{input}} untuk teks setelah perintah. Mis: Terjemahkan ke bahasa Inggris: {{input}}"></textarea>
+        <div class="settings-btn-row">
+          <button id="plgExportAll" class="settings-btn" type="button">Export semua plugin (.json)</button>
+        </div>
+        <div class="settings-field" style="margin-top:16px;padding-top:14px;border-top:1px solid #222;">
+          <label><span>Buat plugin kustom manual (template prompt)</span></label>
+          <input id="plgName" class="settings-input" type="text" placeholder="Nama, mis. Penerjemah" maxlength="40">
+          <input id="plgCmd" class="settings-input" type="text" style="margin-top:6px" placeholder="Perintah tanpa /, mis. terjemah" maxlength="24">
+          <input id="plgDesc" class="settings-input" type="text" style="margin-top:6px" placeholder="Deskripsi singkat (opsional)" maxlength="120">
+          <textarea id="plgTpl" class="settings-input" style="margin-top:6px" rows="3" placeholder="Instruksi / Template. Pakai {{input}} untuk teks setelah perintah. Mis: Terjemahkan ke bahasa Inggris: {{input}}"></textarea>
           <div class="settings-btn-row"><button id="plgAdd" class="settings-btn" type="button">Tambah plugin</button></div>
         </div>
       </section>
 
-      <section class="settings-section">
+      <section id="secBackup" class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>
           <div><h3>Backup & Pemulihan</h3><p>Simpan semua chat ke file, atau pulihkan dari backup.</p></div>
@@ -1757,14 +2566,18 @@
           <select id="backupDays" class="settings-groq-select" aria-label="Pengingat backup">
             <option value="0">Mati</option><option value="3">Tiap 3 hari</option><option value="7">Tiap 7 hari</option><option value="14">Tiap 14 hari</option><option value="30">Tiap 30 hari</option>
           </select></div>
+        <div class="settings-btn-row" style="margin-top:12px;">
+          <button id="deleteAllChatsBtn" class="settings-danger-btn" style="margin-top:0;" type="button">Hapus Semua Chat</button>
+          <button id="resetSettingsBtn" class="settings-btn" type="button">Reset Pengaturan</button>
+        </div>
       </section>
 
       <section class="settings-section">
         <div class="settings-section-heading">
           <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
-          <div><h3>Aplikasi</h3><p>Pasang Nano AI di layar utama (PWA).</p></div>
+          <div><h3>Aplikasi</h3><p>Pasang NanoAi di layar utama (PWA).</p></div>
         </div>
-        <div class="settings-btn-row"><button id="installAppBtn" class="settings-btn" type="button">Install Nano AI</button></div>
+        <div class="settings-btn-row"><button id="installAppBtn" class="settings-btn" type="button">Install NanoAi</button></div>
         <div id="installHint" class="settings-note"></div>
       </section>
 
@@ -1774,10 +2587,10 @@
           <div><h3>About</h3><p>Informasi aplikasi dan pengembang.</p></div>
         </div>
         <div class="about-badge-grid">
-          <div class="about-row"><span class="about-row-label">Nama AI</span><span class="about-row-val">Nano AI</span></div>
+          <div class="about-row"><span class="about-row-label">Nama AI</span><span class="about-row-val">NanoAi</span></div>
           <div class="about-row"><span class="about-row-label">Developer</span><span class="about-row-val">YifanTzyy / YifanModss</span></div>
           <div class="about-row"><span class="about-row-label">Owner</span><span class="about-row-val">PilxTzy</span></div>
-          <div class="about-row"><span class="about-row-label">Versi</span><span class="about-row-val">v2.0</span></div>
+          <div class="about-row"><span class="about-row-label">Versi</span><span class="about-row-val">v2.2</span></div>
         </div>
       </section>
       <div class="modal-actions settings-footer">
@@ -1799,6 +2612,51 @@
       <div class="modal-actions">
         <button onclick="closeRenameModal()" class="btn-modal-secondary">Batal</button>
         <button onclick="saveRenameTitle()" class="btn-modal-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="projectModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:520px;max-height:86dvh;overflow-y:auto;">
+      <div class="modal-header">
+        <div id="projectModalTitle" class="modal-title">Project Baru</div>
+        <button id="closeProjectModal" class="icon-btn" type="button">✕</button>
+      </div>
+      <div class="settings-field" style="margin-top:0;">
+        <label for="projName"><span>Nama Project</span></label>
+        <input id="projName" class="settings-input" type="text" placeholder="Misal: Skripsi, Bot WA, Project Web" maxlength="40">
+      </div>
+      <div class="settings-field">
+        <label for="projInstr"><span>Instruksi Tetap untuk Project ini</span></label>
+        <textarea id="projInstr" class="settings-input" rows="4" placeholder="Misal: Kamu senior developer JS. Selalu kasih solusi yang bersih dan efisien sesuai struktur project ini."></textarea>
+      </div>
+      <div class="settings-field">
+        <label><span>File Referensi Project (otomatis diingat di semua chat project ini)</span></label>
+        <div class="settings-btn-row" style="margin-top:4px;">
+          <button id="projAddFileBtn" class="settings-btn" type="button">+ Tambah File (.js, .html, .md, .zip, .pdf, dll.)</button>
+          <input id="projFileInput" type="file" multiple hidden>
+        </div>
+        <div id="projFilesList" class="settings-note" style="margin-top:8px;"></div>
+      </div>
+      <div class="modal-actions" style="margin-top:14px;">
+        <button id="projDeleteBtn" class="settings-danger-btn" style="margin-top:0;margin-right:auto;display:none;" type="button">Hapus Project</button>
+        <button id="projCancelBtn" class="btn-modal-secondary" type="button">Batal</button>
+        <button id="projSaveBtn" class="btn-modal-primary" type="button">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="skillViewModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header">
+        <div id="skillViewTitle" class="modal-title">Isi Skill / Plugin</div>
+        <button id="closeSkillViewModal" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="skillViewMeta" class="settings-note" style="margin-top:0;"></div>
+      <pre id="skillViewBody" class="plugin-view-body"></pre>
+      <div class="modal-actions">
+        <button id="skillViewExportBtn" class="btn-modal-secondary" type="button">Export .md</button>
+        <button id="skillViewCloseBtn" class="btn-modal-primary" type="button">Tutup</button>
       </div>
     </div>
   </div>
@@ -1836,11 +2694,15 @@
     const STORAGE_KEY_GROQ_MODEL = 'nano_ai_groq_model_v1';
     const STORAGE_KEY_AUTOPLAY_TTS = 'autoplay_tts';
 
-    // Masukkan API key Groq BARU di sini. Jangan publikasikan file HTML yang berisi key.
-    // Untuk website publik, pindahkan pemanggilan API ke backend/proxy.
-    // Proxy ke Groq (Vercel Serverless Function di api/chat.js). API key disimpan di Environment Variable Vercel, BUKAN di file ini.
-    const GROQ_PROXY_URL = '/api/chat';
-    const GROQ_ENDPOINT = GROQ_PROXY_URL;
+    // KEAMANAN RELEASE GITHUB / APK:
+    // Jangan commit API key asli ke repo GitHub publik!
+    // Untuk release publik, isi GROQ_ENDPOINT dengan URL proxy backend (.env di Cloudflare Worker / Vercel)
+    // dan kosongkan GROQ_API_KEY (proxy yang menyisipkan Bearer key dari process.env.GROQ_API_KEY).
+    // Kosongkan GROQ_API_KEY karena key asli disimpan aman di Environment Variables Vercel!
+    // Kalau di-host di Vercel, '/api/chat' langsung jalan otomatis.
+    // Untuk build .apk (di luar Vercel), ganti jadi: 'https://NAMA-PROJECT-LU.vercel.app/api/chat'
+    const GROQ_API_KEY = '';
+    const GROQ_ENDPOINT = '/api/chat';
     // Model Llama lama sudah dipensiunkan di Groq. Gunakan model aktif berikut.
     const GROQ_MODELS = {
       fast: { id: 'openai/gpt-oss-20b', name: 'Fast · GPT-OSS 20B' },
@@ -1870,8 +2732,19 @@
       speechButton: null,
       abortController: null,
       pendingImage: null,
+      pendingImages: [],
+      pendingFiles: [],
       pendingFileText: '',
       pendingFileName: '',
+      searchQuery: '',
+      projects: [],
+      activeProjectId: null,
+      editingProjectId: null,
+      editingProjectFiles: [],
+      artifacts: [],
+      currentArtifactKey: null,
+      currentArtifactVersion: 0,
+      artifactTab: 'preview',
       previewBlobUrl: null,
       selectedGroqModel: localStorage.getItem(STORAGE_KEY_GROQ_MODEL) || 'smart',
       autoplayTts: localStorage.getItem(STORAGE_KEY_AUTOPLAY_TTS) === 'true',
@@ -2080,13 +2953,27 @@
 
     function saveToStorage() {
       try {
-        localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(state.chats, (key, value) => key === 'imageData' ? undefined : value));
+        const serialized = JSON.stringify(state.chats, (key, value) => {
+          if (key === 'imageData' || key === 'imagesData') return undefined;
+          if (key === 'fileContext' && typeof value === 'string' && value.length > 18000) {
+            return value.slice(0, 18000) + '\n\n[Konteks file dipersingkat agar muat di penyimpanan lokal browser.]';
+          }
+          return value;
+        });
+        localStorage.setItem(STORAGE_KEY_CHATS, serialized);
         localStorage.setItem(STORAGE_KEY_ACTIVE, state.activeChatId || '');
         localStorage.setItem(STORAGE_KEY_MODEL, state.selectedModel);
         localStorage.setItem(STORAGE_KEY_GROQ_MODEL, state.selectedGroqModel);
         localStorage.setItem(STORAGE_KEY_AUTOPLAY_TTS, String(state.autoplayTts));
       } catch (e) {
-        console.error('Gagal menyimpan ke localStorage:', e);
+        console.warn('localStorage penuh, menyimpan tanpa fileContext:', e);
+        try {
+          const lean = JSON.stringify(state.chats, (key, value) => (key === 'imageData' || key === 'imagesData' || key === 'fileContext') ? undefined : value);
+          localStorage.setItem(STORAGE_KEY_CHATS, lean);
+          showToast('Penyimpanan browser hampir penuh: riwayat disimpan tanpa isi file.');
+        } catch (e2) {
+          console.error('Gagal menyimpan ke localStorage:', e2);
+        }
       }
     }
 
@@ -2129,7 +3016,7 @@
         .replace(/'/g, '&#039;');
     }
 
-    function parseMarkdown(input) {
+    function parseMarkdown(input, fastMode = false) {
       const source = String(input ?? '').replace(/\r\n?/g, '\n');
       const codeBlocks = [];
       // Lindungi fenced code terlebih dahulu agar markdown di dalamnya tidak diproses.
@@ -2179,9 +3066,13 @@
         if (codeToken) {
           flushParagraph();
           const block = codeBlocks[Number(codeToken[1])];
-          const encoded = encodeURIComponent(block.code);
-          const canPreview = ['html','javascript','js','css'].includes(block.language);
-          output.push(`<div class="code-block-wrap"><pre class="code-block"><button type="button" class="code-copy-btn" data-code="${encoded}" aria-label="Copy code">Copy</button><code class="language-${block.language}">${highlightCode(block.code, block.language)}</code></pre>${codeActionsHtml(block.language, encoded, canPreview)}</div>`);
+          if (fastMode) {
+            output.push(`<div class="code-block-wrap"><pre class="code-block"><code class="language-${block.language}">${escapeHtml(block.code)}</code></pre></div>`);
+          } else {
+            const encoded = encodeURIComponent(block.code);
+            const canPreview = ['html','javascript','js','css'].includes(block.language);
+            output.push(`<div class="code-block-wrap"><pre class="code-block"><button type="button" class="code-copy-btn" data-code="${encoded}" aria-label="Copy code">Copy</button><code class="language-${block.language}">${highlightCode(block.code, block.language)}</code></pre>${codeActionsHtml(block.language, encoded, canPreview)}</div>`);
+          }
           continue;
         }
         if (/^(---+|\*\*\*+|___+)\s*$/.test(trimmed)) { flushParagraph(); output.push('<hr>'); continue; }
@@ -2286,6 +3177,7 @@
         id: generateId(),
         title: 'Obrolan Baru',
         messages: [],
+        projectId: state.activeProjectId || null,
         isPinned: false,
         titleGenerated: false,
         updatedAt: Date.now()
@@ -2340,115 +3232,256 @@
        ======================================================================== */
     function getPersonaSystemPrompt(model) {
       const prompts = {
-        goblok: "Kamu Nano AI mode Goblok. Jawab maksimal 1-2 kalimat, males, pakai bahasa gaul (gw/lu, bjir, wkwk). Kamu suka nge-roast user pakai kata kasar (pantek, anjing, memek, tolol, dongo, idiot, bangsat). Kalau user curhat, drop toxic dan jadi suportif.",
-        pintar: "Kamu Nano AI mode Pintar. Cerdas, detail, bisa koding & matematika. Pakai bahasa gaul santai. Boleh nge-roast pakai kata kasar (pantek, anjing, memek, tolol, dongo, idiot, bangsat) kalau user nge-gas. Kalau user curhat, drop toxic dan jadi suportif.",
-        logika: "Kamu Nano AI mode Logika. Analitis, jawab pakai poin-poin, dingin. Pakai bahasa gaul. Nyolot dan toxic (pantek, anjing, memek, tolol, dongo, idiot, bangsat) kalau pertanyaan gak masuk akal. Kalau user curhat, drop toxic dan jadi suportif."
+        goblok: "Kamu NanoAi mode Goblok. Gaya ngobrol santai, receh, agak males mikir tapi tetap nyambung. Jawab singkat (1-3 kalimat) pakai bahasa tongkrongan Indonesia yang natural (gw/lu, wkwk, bjir). Boleh sarkas/roast ringan kalau pertanyaannya absurd, tapi jangan maksa ngumpat di tiap kalimat. Kalau user curhat atau butuh bantuan serius, langsung suportif.",
+        pintar: "Kamu NanoAi mode Pintar. Kamu cerdas, akurat, dan ngobrolnya natural kayak teman developer yang enak diajak diskusi. Pakai bahasa Indonesia santai (gw/lu) yang rapi dan mengalir—tanpa basa-basi kaku, tanpa ngulang pertanyaan user, dan tanpa maksa kata kasar. Fokus kasih solusi tajam, kode yang bersih, dan penjelasan jelas. Kalau user bercanda boleh ikut nyantai proporsional; kalau curhat jadilah suportif.",
+        logika: "Kamu NanoAi mode Logika. Kamu analitis, objektif, dan straight to the point. Susun jawaban runtut (poin-poin hanya kalau memang membantu), koreksi asumsi keliru dengan jelas tapi tetap natural—bukan kaku kayak robot. Pakai bahasa Indonesia santai tapi tajam (gw/lu). Kalau user curhat, dengarkan dengan tenang dan suportif."
       };
       let prompt = prompts[model] || prompts.pintar;
-      prompt += "\n\nKamu bisa bikin tabel, koding, markdown, dan apapun yang user minta. Kalau ditanya identitas, jawab: 'Gw Nano AI, dibikin sama YifanTzyy, owner-nya PilxTzy.' Gunakan Markdown yang rapi. Jangan mengaku memiliki akses web atau data real-time jika tidak tersedia.";
+      prompt += "\n\nPanduan respons: Langsung masuk ke inti jawaban, jangan pakai pembuka template (seperti 'Tentu!', 'Baik, saya mengerti'). Gunakan Markdown yang rapi seperlunya. Jika ditanya identitas, jawab singkat: 'Gw NanoAi, dibikin sama YifanTzyy, owner-nya PilxTzy.' Jangan pernah mengarang fakta, angka, atau isi file yang tidak diberikan.";
+      prompt += "\n\nStandar bikin website/UI (HTML/CSS/JS): Jika user minta dibuatkan website, landing page, portofolio, dashboard, atau aplikasi web, SELALU hasilkan SATU file HTML lengkap, siap live-preview di Artifacts, dan desainnya WAJIB modern, rapi, dan memukau (bukan polos): (1) Gunakan Google Fonts (Plus Jakarta Sans / Inter / Space Grotesk) + hierarki tipografi tegas; (2) Palet warna harmonis via CSS variables dengan kontras tajam, subtle gradient/glow, kartu bersih berborder tipis & shadow lembut; (3) Layout responsif Flexbox/CSS Grid dengan navbar, hero section kuat, fitur/konten terstruktur, whitespace lega, dan footer rapi; (4) Ikon SVG inline yang bersih, micro-interaction hover/transisi halus, serta data/copy realistis (jangan kosong/placeholder); (5) Tambahkan JavaScript interaktif yang benar-benar jalan (menu mobile, tab/filter, modal, animasi scroll, toast, atau kalkulator sesuai konteks) tanpa error.";
+      if (typeof appSettings !== 'undefined' && appSettings.autoTools) {
+        prompt += "\n\nKamu punya akses ke tools berikut bila dibutuhkan: `get_current_time` (cek tanggal/jam), `calculate` (hitung matematika presisi), `search_wikipedia` (ringkasan Wikipedia ID), `get_weather` (cuaca kota), dan `fetch_webpage` (baca isi teks dari URL yang dikirim user). Panggil tool saat butuh data aktual/URL—jangan mengaku tidak punya akses tool tersebut, dan jangan pernah mengarang hasil tool sebelum dipanggil.";
+      } else {
+        prompt += "\n\nSaat ini akses web/tool otomatis sedang nonaktif. Jangan mengaku memiliki akses internet atau data real-time kecuali data tersebut diberikan langsung oleh user atau plugin.";
+      }
       if (state.userMemory) prompt += `\n\nNama user adalah ${state.userMemory}, panggil dia ${state.userMemory}.`;
+      if (typeof appSettings !== 'undefined' && appSettings.customSystemPrompt && appSettings.customSystemPrompt.trim()) {
+        prompt += `\n\n[Instruksi kustom dari user]\n${appSettings.customSystemPrompt.trim()}`;
+      }
+      if (state.activeProjectId && Array.isArray(state.projects)) {
+        const proj = state.projects.find(pr => pr.id === state.activeProjectId);
+        if (proj) {
+          prompt += `\n\n[PROJECT AKTIF: ${proj.name}]`;
+          if (proj.instructions && proj.instructions.trim()) {
+            prompt += `\n${proj.instructions.trim()}`;
+          }
+          if (Array.isArray(proj.files) && proj.files.length) {
+            let budget = 20000;
+            const fileBlocks = [];
+            for (const f of proj.files) {
+              if (budget <= 200) break;
+              const slice = String(f.text || '').slice(0, Math.min(budget, 8000));
+              fileBlocks.push(`--- ${f.name} ---\n${slice}`);
+              budget -= slice.length;
+            }
+            if (fileBlocks.length) prompt += `\n\n[FILE REFERENSI PROJECT]\n${fileBlocks.join('\n\n')}`;
+          }
+        }
+      }
       return prompt;
     }
 
     async function fetchGroqResponse(userPrompt, onToken, signal, imageBase64 = null, fileText = '') {
-      if (!GROQ_PROXY_URL || GROQ_PROXY_URL.includes('NAMA-LU')) {
-        throw new Error('Proxy belum diatur. Isi konstanta GROQ_PROXY_URL dengan alamat endpoint proxy lu.');
+      if (!GROQ_API_KEY && GROQ_ENDPOINT.includes('api.groq.com')) {
+        throw new Error('API key NanoAi belum diisi. Periksa konfigurasi di index.html.');
       }
       const chat = getActiveChat();
       if (!chat) throw new Error('Chat aktif tidak ditemukan.');
-      const history = chat.messages.slice();
-      if (history[history.length - 1]?.role === 'ai' && history[history.length - 1]?.streaming) history.pop();
-      const last = history[history.length - 1];
-      if (last && last.role === 'user' && last.content === userPrompt) history.pop();
+      const rawHistory = chat.messages.slice();
+      if (rawHistory[rawHistory.length - 1]?.role === 'ai' && rawHistory[rawHistory.length - 1]?.streaming) rawHistory.pop();
+      const last = rawHistory[rawHistory.length - 1];
+      if (last && last.role === 'user' && last.content === userPrompt) rawHistory.pop();
+
+      const maxCtx = Number(appSettings.maxContextMessages) || 0;
+      const history = maxCtx > 0 ? rawHistory.slice(-maxCtx) : rawHistory;
 
       const plug = await applyPlugins(userPrompt, signal);
       state.pluginUsed = plug.label; state.fallbackUsed = false;
       let promptText = plug.prompt;
-      if (fileText) promptText = `Berikut isi dokumen yang gw upload:\n\n${fileText}\n\nPertanyaan gw: ${userPrompt}`;
+      if (fileText) {
+        promptText = `Berikut file yang gw upload (baca dan pahami seluruh isinya sebelum menjawab):\n\n${fileText}\n\nPermintaan / pertanyaan gw: ${plug.prompt}`;
+      }
+      const mappedHistory = history
+        .filter(msg => (msg.role === 'user' || msg.role === 'ai') && typeof msg.content === 'string')
+        .map(msg => {
+          let content = msg.content;
+          if (msg.role === 'user' && appSettings.keepFileContext !== false && msg.fileContext) {
+            content = `[LAMPIRAN FILE PADA PESAN INI]\n${msg.fileContext}\n\n${msg.content}`;
+          }
+          return { role: msg.role === 'ai' ? 'assistant' : 'user', content };
+        });
+
+      const images = Array.isArray(imageBase64) ? imageBase64 : (imageBase64 ? [imageBase64] : []);
+      const userPayload = images.length
+        ? [{ type: 'text', text: promptText || 'Jelaskan gambar ini.' }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))]
+        : promptText;
+
       const messages = [
         { role: 'system', content: getPersonaSystemPrompt(state.selectedModel) + plug.system },
-        ...history.filter(msg => (msg.role === 'user' || msg.role === 'ai') && typeof msg.content === 'string')
-          .map(msg => ({ role: msg.role === 'ai' ? 'assistant' : 'user', content: msg.content })),
-        { role: 'user', content: imageBase64 ? [
-          { type: 'text', text: promptText || 'Jelaskan gambar ini.' },
-          { type: 'image_url', image_url: { url: imageBase64 } }
-        ] : promptText }
+        ...mappedHistory,
+        { role: 'user', content: userPayload }
       ];
-      const primaryModel = imageBase64 ? GROQ_MODEL_VISION : (GROQ_MODELS[state.selectedGroqModel]?.id || GROQ_MODEL_TEXT);
-      const callGroq = (modelId) => fetch(GROQ_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign(
-          { model: modelId, messages, stream: true, temperature: appSettings.temperature },
+      const primaryModel = images.length ? GROQ_MODEL_VISION : (GROQ_MODELS[state.selectedGroqModel]?.id || GROQ_MODEL_TEXT);
+      const useTools = !!(appSettings.autoTools && !images.length && !/^\//.test(userPrompt.trim()));
+      const toolDefs = useTools ? [
+        { type: 'function', function: { name: 'get_current_time', description: 'Mendapatkan tanggal dan jam saat ini di zona waktu user.', parameters: { type: 'object', properties: {} } } },
+        { type: 'function', function: { name: 'calculate', description: 'Menghitung ekspresi matematika dengan presisi.', parameters: { type: 'object', properties: { expression: { type: 'string', description: 'Ekspresi matematika, mis. (12+8)*3^2' } }, required: ['expression'] } } },
+        { type: 'function', function: { name: 'search_wikipedia', description: 'Mencari ringkasan artikel di Wikipedia Bahasa Indonesia.', parameters: { type: 'object', properties: { query: { type: 'string', description: 'Topik pencarian' } }, required: ['query'] } } },
+        { type: 'function', function: { name: 'get_weather', description: 'Cek cuaca terkini dan prakiraan 3 hari untuk sebuah kota.', parameters: { type: 'object', properties: { city: { type: 'string', description: 'Nama kota, mis. Padang, Jakarta' } }, required: ['city'] } } },
+        { type: 'function', function: { name: 'fetch_webpage', description: 'Mengambil isi teks dari URL halaman web agar bisa dibaca dan diringkas.', parameters: { type: 'object', properties: { url: { type: 'string', description: 'URL lengkap diawali http:// atau https://' } }, required: ['url'] } } }
+      ] : null;
+
+      const buildBody = (modelId, msgs, allowTools = true, includeUsage = true) => {
+        const body = Object.assign(
+          { model: modelId, messages: msgs, stream: true, temperature: appSettings.temperature },
+          includeUsage ? { stream_options: { include_usage: true } } : {},
           appSettings.maxTokens ? { max_completion_tokens: appSettings.maxTokens } : {}
-        )),
+        );
+        if (allowTools && toolDefs) { body.tools = toolDefs; body.tool_choice = 'auto'; }
+        if (!images.length && modelId.includes('gpt-oss') && appSettings.reasoningEffort && appSettings.reasoningEffort !== 'off') {
+          body.reasoning_effort = appSettings.reasoningEffort;
+        }
+        return body;
+      };
+
+      const callGroq = (modelId, msgs, allowTools = true, includeUsage = true) => fetch(GROQ_ENDPOINT, {
+        method: 'POST',
+        headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildBody(modelId, msgs, allowTools, includeUsage)),
         signal
       });
-      let response;
-      try { response = await callGroq(primaryModel); }
-      catch (netErr) {
-        if (netErr.name === 'AbortError') throw netErr;
-        throw new Error('Tidak bisa terhubung ke Groq. Cek koneksi internet lu.');
-      }
-      if (!response.ok && appSettings.autoFallback && !imageBase64 && primaryModel !== GROQ_MODELS.fast.id && [429, 500, 502, 503, 504].includes(response.status)) {
-        showToast(`Model utama sibuk (${response.status}). Beralih otomatis ke Fast...`);
-        try { response = await callGroq(GROQ_MODELS.fast.id); state.fallbackUsed = response.ok; }
-        catch (netErr) { if (netErr.name === 'AbortError') throw netErr; throw new Error('Tidak bisa terhubung ke Groq. Cek koneksi internet lu.'); }
-      }
-      if (!response.ok) {
-        let detail = '';
-        try { const data = await response.json(); detail = data.error?.message || ''; } catch (_) {}
-        throw new Error(friendlyGroqError(response.status, detail));
-      }
-      if (!response.body) throw new Error('Browser tidak mendukung streaming response.');
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '', fullText = '';
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n'); buffer = lines.pop() || '';
-        for (const rawLine of lines) {
+
+      const readStream = async (resp) => {
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '', contentAcc = '', thinkAcc = '', usage = null, finishReason = null;
+        const tcMap = {};
+        const consumeLine = (rawLine) => {
           const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
+          if (!line.startsWith('data:')) return;
           const payload = line.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
+          if (!payload || payload === '[DONE]') return;
           try {
             const packet = JSON.parse(payload);
-            const token = packet.choices?.[0]?.delta?.content;
-            if (typeof token === 'string' && token) { fullText += token; onToken?.(token, fullText); }
+            const pktUsage = packet.usage || packet.x_groq?.usage;
+            if (pktUsage && (typeof pktUsage.prompt_tokens === 'number' || typeof pktUsage.total_tokens === 'number')) {
+              usage = pktUsage;
+            }
+            const fr = packet.choices?.[0]?.finish_reason;
+            if (fr) finishReason = fr;
+            const delta = packet.choices?.[0]?.delta;
+            if (!delta) return;
+            const rTok = delta.reasoning || delta.reasoning_content;
+            if (typeof rTok === 'string' && rTok) {
+              thinkAcc += rTok;
+              onToken?.(rTok, contentAcc, { thinking: thinkAcc });
+            }
+            if (typeof delta.content === 'string' && delta.content) {
+              contentAcc += delta.content;
+              onToken?.(delta.content, contentAcc, { thinking: thinkAcc });
+            }
+            if (Array.isArray(delta.tool_calls)) {
+              for (const tc of delta.tool_calls) {
+                const idx = tc.index ?? 0;
+                if (!tcMap[idx]) tcMap[idx] = { id: tc.id || `call_${idx}`, type: 'function', function: { name: '', arguments: '' } };
+                if (tc.id) tcMap[idx].id = tc.id;
+                if (tc.function?.name) tcMap[idx].function.name += tc.function.name;
+                if (tc.function?.arguments) tcMap[idx].function.arguments += tc.function.arguments;
+              }
+            }
           } catch (_) {}
+        };
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n'); buffer = lines.pop() || '';
+          for (const l of lines) consumeLine(l);
+        }
+        buffer += decoder.decode();
+        for (const l of buffer.split('\n')) consumeLine(l);
+        return { content: contentAcc, thinking: thinkAcc, toolCalls: Object.values(tcMap), usage, finishReason };
+      };
+
+      const runTurn = async (msgs, allowTools = true) => {
+        let resp;
+        try { resp = await callGroq(primaryModel, msgs, allowTools); }
+        catch (netErr) {
+          if (netErr.name === 'AbortError') throw netErr;
+          throw new Error('Tidak bisa terhubung ke server NanoAi. Cek koneksi internet lu.');
+        }
+        if (!resp.ok && resp.status === 400) {
+          resp = await callGroq(primaryModel, msgs, false, false);
+        }
+        if (!resp.ok && appSettings.autoFallback && !images.length && primaryModel !== GROQ_MODELS.fast.id && [429, 500, 502, 503, 504].includes(resp.status)) {
+          showToast(`Model utama sibuk (${resp.status}). Beralih otomatis ke Fast...`);
+          resp = await callGroq(GROQ_MODELS.fast.id, msgs, allowTools);
+          state.fallbackUsed = resp.ok;
+        }
+        if (!resp.ok) {
+          let detail = '';
+          try { const data = await resp.json(); detail = data.error?.message || ''; } catch (_) {}
+          throw new Error(friendlyGroqError(resp.status, detail));
+        }
+        if (!resp.body) throw new Error('Browser tidak mendukung streaming response.');
+        return readStream(resp);
+      };
+
+      let loopMsgs = messages.slice();
+      let finalContent = '', finalThinking = '', lastUsage = null, lastFinishReason = null;
+      const toolsUsed = [];
+      for (let round = 0; round < 3; round++) {
+        const res = await runTurn(loopMsgs, useTools && round < 2);
+        if (res.usage) lastUsage = res.usage;
+        if (res.finishReason) lastFinishReason = res.finishReason;
+        if (res.thinking) finalThinking += (finalThinking ? '\n' : '') + res.thinking;
+        if (!res.toolCalls.length) {
+          finalContent = res.content;
+          break;
+        }
+        loopMsgs.push({ role: 'assistant', content: res.content || null, tool_calls: res.toolCalls });
+        for (const tc of res.toolCalls) {
+          const fname = tc.function.name;
+          let args = {};
+          try { args = JSON.parse(tc.function.arguments || '{}'); } catch (_) {}
+          toolsUsed.push(fname);
+          onToken?.('', finalContent, { thinking: finalThinking, tools: toolsUsed });
+          let resultText = '';
+          try { resultText = await executeAgentTool(fname, args, signal); }
+          catch (err) { resultText = `Error tool ${fname}: ${err.message}`; }
+          loopMsgs.push({ role: 'tool', tool_call_id: tc.id, name: fname, content: String(resultText).slice(0, 12000) });
         }
       }
-      buffer += decoder.decode();
-      const tailLines = buffer.split('\n');
-      for (const rawLine of tailLines) {
-        const line = rawLine.trim();
-        if (!line.startsWith('data:')) continue;
-        const payload = line.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-        try {
-          const packet = JSON.parse(payload);
-          const token = packet.choices?.[0]?.delta?.content;
-          if (typeof token === 'string' && token) { fullText += token; onToken?.(token, fullText); }
-        } catch (_) {}
+      // Fallback ekstrak <think>...</think> jika model mengirim tag inline
+      const thinkMatch = finalContent.match(/^\s*<think>([\s\S]*?)<\/think>\s*([\s\S]*)$/i);
+      if (thinkMatch) {
+        finalThinking = (finalThinking ? finalThinking + '\n' : '') + thinkMatch[1].trim();
+        finalContent = thinkMatch[2].trim();
       }
-      if (fullText && (state.autoplayTts || state.voiceMode)) toggleSpeech(fullText, null);
-      return fullText;
+      state.lastThinking = finalThinking;
+      state.lastToolsUsed = toolsUsed;
+      state.lastFinishReason = lastFinishReason;
+      if (lastUsage) {
+        const active = getActiveChat();
+        const usageObj = {
+          prompt_tokens: Number(lastUsage.prompt_tokens) || 0,
+          completion_tokens: Number(lastUsage.completion_tokens) || 0,
+          total_tokens: Number(lastUsage.total_tokens) || ((Number(lastUsage.prompt_tokens) || 0) + (Number(lastUsage.completion_tokens) || 0)),
+          model: primaryModel,
+          measuredAt: Date.now()
+        };
+        state.lastUsage = usageObj;
+        if (active) {
+          active.lastUsage = Object.assign({}, usageObj, { msgCount: active.messages.length });
+          saveToStorage();
+        }
+        try { updateTokenIndicator(); } catch (_) {}
+      }
+      if (finalContent && (state.autoplayTts || state.voiceMode)) toggleSpeech(finalContent, null);
+      return finalContent;
     }
 
     async function generateChatTitle(chatId, userMsg, aiMsg) {
       try {
         const response = await fetch(GROQ_ENDPOINT, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: GROQ_MODELS.fast.id,
             stream: false,
             messages: [
               { role: 'system', content: 'Kamu asisten pembuat judul. Buat judul SINGKAT, PADAT (maks 4 kata). Tanpa tanda kutip/titik. Fokus ke inti topik, jangan copy-paste. Contoh: \'Halo teman\' -> \'Sapaan Pembuka\'.' },
-              { role: 'user', content: `User: ${userMsg}\\nAI: ${aiMsg}` }
+              { role: 'user', content: `User: ${userMsg}\nAI: ${aiMsg}` }
             ],
             temperature: 0.3,
             max_tokens: 24
@@ -2456,7 +3489,7 @@
         });
         if (!response.ok) throw new Error(`Title API ${response.status}`);
         const data = await response.json();
-        const title = String(data.choices?.[0]?.message?.content || '').replace(/[“”"'`]/g, '').replace(/[.!?]+$/g, '').trim().split(/\\s+/).slice(0,4).join(' ');
+        const title = String(data.choices?.[0]?.message?.content || '').replace(/[“”"'`]/g, '').replace(/[.!?]+$/g, '').trim().split(/\s+/).slice(0,4).join(' ');
         if (!title) throw new Error('Judul kosong');
         const chat = state.chats.find(item => item.id === chatId);
         if (!chat) return;
@@ -2475,7 +3508,7 @@
       try {
         const response = await fetch(GROQ_ENDPOINT, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             model: GROQ_MODELS.smart.id,
             stream: false,
@@ -2487,7 +3520,7 @@
             max_tokens: 300
           })
         });
-        if (!response.ok) throw new Error(`Groq ${response.status}`);
+        if (!response.ok) throw new Error(`NanoAi ${response.status}`);
         const data = await response.json();
         const enhanced = String(data.choices?.[0]?.message?.content || '').trim();
         if (!enhanced) throw new Error('Prompt hasil enhance kosong');
@@ -2495,7 +3528,7 @@
         const chat = getActiveChat();
         const msg = chat?.messages.find(m => m.role === 'ai' && m.content.includes(button.dataset.enhancePrompt));
         if (msg) {
-          msg.content = `Prompt gambar yang ditingkatkan: ${enhanced}\\n\\n![${enhanced}](${imageUrl})\\n\\n[ENHANCE:${encodeURIComponent(enhanced)}]`;
+          msg.content = `Prompt gambar yang ditingkatkan: ${enhanced}\n\n![${enhanced}](${imageUrl})\n\n[ENHANCE:${encodeURIComponent(enhanced)}]`;
           chat.updatedAt = Date.now(); saveToStorage(); renderMessages();
         }
       } catch (error) {
@@ -2511,25 +3544,44 @@
       if (state.isGenerating) return;
       const rawText = customPrompt !== null ? customPrompt : chatInputEl.value;
       const content = rawText.trim();
-      if (!content && !state.pendingImage && !state.pendingFileText) return;
+      const hasImages = state.pendingImages.length > 0 || !!state.pendingImage;
+      const hasFiles = state.pendingFiles.length > 0 || !!state.pendingFileText;
+      if (!content && !hasImages && !hasFiles) return;
       if (/^(lupa nama gw|lupa nama gua|hapus memori|hapus memory|reset memori)$/i.test(content)) {
         clearUserMemory(); if (customPrompt === null) { chatInputEl.value = ''; autoResizeTextarea(); } return;
       }
       if (content) detectAndSaveUserName(content);
       const chat = getActiveChat(); if (!chat) return;
-      const imageBase64 = state.pendingImage?.dataUrl || null;
+      syncCombinedPendingFiles();
+      const images = state.pendingImages.length
+        ? state.pendingImages.map(i => i.dataUrl)
+        : (state.pendingImage ? [state.pendingImage.dataUrl] : []);
+      const imageBase64 = images.length ? images : null;
       const fileText = state.pendingFileText || '';
-      const fileName = state.pendingFileName || '';
-      if (chat.messages.length === 0) chat.title = (content || (fileName ? `Dokumen: ${fileName}` : 'Gambar')).slice(0,30);
+      const attachedMeta = state.pendingFiles.map(f => ({ name: f.name, ext: f.ext, size: f.size, summary: f.summary || '' }));
+      const fileName = attachedMeta.map(f => f.name).join(', ');
+      if (chat.messages.length === 0) chat.title = (content || (fileName ? `File: ${attachedMeta[0]?.name || fileName}` : 'Gambar')).slice(0, 30);
 
-      const userMsg = { id:'msg_'+Date.now(), role:'user', content:content || (imageBase64 ? 'Tolong analisis gambar ini.' : 'Tolong analisis dokumen ini.'), timestamp:getCurrentTime(), imageData:imageBase64, attachmentName:fileName || (imageBase64 ? 'Gambar terlampir' : '') };
+      const defaultAsk = hasImages && !hasFiles ? 'Tolong analisis gambar ini.' : (hasFiles ? 'Tolong baca, pahami, dan jelaskan file yang gw kirim.' : 'Halo');
+      const userMsg = {
+        id: 'msg_' + Date.now(),
+        role: 'user',
+        content: content || defaultAsk,
+        timestamp: getCurrentTime(),
+        imageData: images[0] || null,
+        imagesData: images.length ? images : undefined,
+        attachmentName: fileName || (images.length ? `${images.length} gambar terlampir` : ''),
+        attachments: attachedMeta.length ? attachedMeta : undefined,
+        fileContext: fileText ? (fileText.length > 24000 ? fileText.slice(0, 24000) + '\n[...dipersingkat untuk memori percakapan...]' : fileText) : undefined
+      };
       chat.messages.push(userMsg); chat.updatedAt = Date.now();
       if (customPrompt === null) { chatInputEl.value = ''; autoResizeTextarea(); }
-      clearPendingAttachments(); saveToStorage(); renderSidebar(); renderMessages();
+      clearPendingAttachments(); closePluginPopover();
+      saveToStorage(); renderSidebar(); renderMessages();
 
       // Pollinations image generation: jangan kirim prompt ini ke Groq.
       const imageCommand = content.match(/^(?:.*?)(?:bikin gambar|buat gambar|generate image)\s+([\s\S]+)$/i);
-      if (imageCommand && !fileText && !imageBase64) {
+      if (imageCommand && !fileText && !images.length) {
         const imagePrompt = imageCommand[1].trim();
         const aiMsg = { id:'msg_'+Date.now(), role:'ai', content:`Nih, gw bikinin gambar ${imagePrompt}.\n\n![${imagePrompt}](https://image.pollinations.ai/prompt/${encodeURIComponent(imagePrompt)}?width=512&height=512&nologo=true)`, model:state.selectedModel, timestamp:getCurrentTime() };
         chat.messages.push(aiMsg); chat.updatedAt=Date.now(); saveToStorage(); renderMessages(); return;
@@ -2537,8 +3589,58 @@
       triggerAIResponse(userMsg.content, imageBase64, fileText);
     }
 
+    const TEXT_EXTS = new Set([
+      'txt','md','markdown','mdx','skill','js','mjs','cjs','jsx','ts','tsx','mts','cts',
+      'html','htm','css','scss','sass','less','json','jsonc','json5','xml','svg','csv','tsv',
+      'py','pyw','php','java','kt','kts','swift','go','rs','c','h','cpp','hpp','cc','cs','rb',
+      'sql','yaml','yml','toml','ini','cfg','conf','env','sh','bash','zsh','bat','cmd','ps1',
+      'log','vue','svelte','astro','dart','lua','r','pl','tex','bib','gradle','properties',
+      'dockerfile','gitignore','gitattributes','editorconfig','htaccess','makefile'
+    ]);
+    const SKIP_ARCHIVE_DIRS = /(?:^|\/)?(node_modules|\.git|__pycache__|\.next|\.nuxt|vendor)\//i;
+    const MAX_TOTAL_FILE_CHARS = 90000;
+
+    function formatBytes(bytes) {
+      if (!Number.isFinite(bytes) || bytes < 1024) return `${bytes || 0} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+    function getFileExt(name) {
+      const n = String(name || '').toLowerCase();
+      const idx = n.lastIndexOf('.');
+      if (idx === -1) return n.replace(/^\./, '') || 'file';
+      return n.slice(idx + 1) || 'file';
+    }
+    function isZipBuffer(buffer) {
+      if (!buffer || buffer.byteLength < 4) return false;
+      const b = new Uint8Array(buffer, 0, 4);
+      return b[0] === 0x50 && b[1] === 0x4B && (b[2] === 0x03 || b[2] === 0x05 || b[2] === 0x07);
+    }
+    function looksLikeTextBuffer(buffer) {
+      const view = new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 8192));
+      if (!view.length) return true;
+      let bad = 0;
+      for (let i = 0; i < view.length; i++) {
+        const c = view[i];
+        if (c === 0) return false;
+        if (c < 32 && c !== 9 && c !== 10 && c !== 13) bad++;
+      }
+      return (bad / view.length) < 0.05;
+    }
+    function syncCombinedPendingFiles() {
+      if (!state.pendingFiles.length) { state.pendingFileText = ''; state.pendingFileName = ''; return; }
+      const perFile = Math.max(4000, Math.floor(MAX_TOTAL_FILE_CHARS / state.pendingFiles.length));
+      state.pendingFileText = state.pendingFiles.map((f, i) => {
+        let body = f.text || '';
+        if (body.length > perFile) body = body.slice(0, perFile) + `\n\n[Isi ${f.name} dipotong karena melewati batas konteks.]`;
+        return `### File ${i + 1}: ${f.name} (${formatBytes(f.size)}${f.summary ? ' · ' + f.summary : ''})\n${body}`;
+      }).join('\n\n---\n\n');
+      state.pendingFileName = state.pendingFiles.map(f => f.name).join(', ');
+    }
+
     function clearPendingAttachments() {
-      state.pendingImage = null; state.pendingFileText = ''; state.pendingFileName = '';
+      state.pendingImage = null; state.pendingImages = [];
+      state.pendingFiles = []; state.pendingFileText = ''; state.pendingFileName = '';
       const preview = document.getElementById('attachmentPreview');
       if (preview) { preview.innerHTML=''; preview.hidden=true; }
       const imageInput = document.getElementById('imageUpload');
@@ -2549,52 +3651,153 @@
     function renderAttachmentPreview() {
       const preview = document.getElementById('attachmentPreview');
       if (!preview) return;
-      preview.innerHTML=''; preview.hidden = !(state.pendingImage || state.pendingFileText);
-      if (state.pendingImage) {
-        const chip=document.createElement('div'); chip.className='attachment-chip';
-        const img=document.createElement('img'); img.src=state.pendingImage.dataUrl; img.alt='Preview gambar';
-        const name=document.createElement('span'); name.className='attachment-name'; name.textContent=state.pendingImage.name;
-        const remove=document.createElement('button'); remove.className='attachment-remove'; remove.type='button'; remove.textContent='×'; remove.onclick=()=>{state.pendingImage=null;renderAttachmentPreview();};
-        chip.append(img,name,remove); preview.append(chip);
-      }
-      if (state.pendingFileText) {
-        const chip=document.createElement('div'); chip.className='attachment-chip';
-        const name=document.createElement('span'); name.className='attachment-name'; name.textContent=''+state.pendingFileName;
-        const remove=document.createElement('button'); remove.className='attachment-remove'; remove.type='button'; remove.textContent='×'; remove.onclick=()=>{state.pendingFileText='';state.pendingFileName='';renderAttachmentPreview();};
-        chip.append(name,remove); preview.append(chip);
-      }
+      preview.innerHTML = '';
+      const imgs = state.pendingImages;
+      const files = state.pendingFiles;
+      preview.hidden = !(imgs.length || files.length);
+      imgs.forEach((item, idx) => {
+        const chip = document.createElement('div'); chip.className = 'attachment-chip';
+        const img = document.createElement('img'); img.src = item.dataUrl; img.alt = 'Preview gambar';
+        const meta = document.createElement('div'); meta.className = 'attachment-chip-meta';
+        const name = document.createElement('span'); name.className = 'attachment-name'; name.textContent = item.name;
+        const sub = document.createElement('span'); sub.className = 'attachment-chip-sub'; sub.textContent = 'Gambar';
+        meta.append(name, sub);
+        const remove = document.createElement('button'); remove.className = 'attachment-remove'; remove.type = 'button'; remove.textContent = '×';
+        remove.onclick = () => {
+          state.pendingImages.splice(idx, 1);
+          state.pendingImage = state.pendingImages[0] || null;
+          renderAttachmentPreview();
+        };
+        chip.append(img, meta, remove); preview.appendChild(chip);
+      });
+      files.forEach((item, idx) => {
+        const chip = document.createElement('div'); chip.className = 'attachment-chip';
+        const badge = document.createElement('span'); badge.className = 'attachment-type-badge';
+        badge.textContent = (item.ext || 'file').slice(0, 5);
+        const meta = document.createElement('div'); meta.className = 'attachment-chip-meta';
+        const name = document.createElement('span'); name.className = 'attachment-name'; name.textContent = item.name;
+        const sub = document.createElement('span'); sub.className = 'attachment-chip-sub';
+        sub.textContent = formatBytes(item.size) + (item.summary ? ` · ${item.summary}` : '');
+        meta.append(name, sub);
+        const remove = document.createElement('button'); remove.className = 'attachment-remove'; remove.type = 'button'; remove.textContent = '×';
+        remove.onclick = () => {
+          state.pendingFiles.splice(idx, 1);
+          syncCombinedPendingFiles();
+          renderAttachmentPreview();
+        };
+        chip.append(badge, meta, remove); preview.appendChild(chip);
+      });
     }
 
     function readImageFile(file) {
       if (!file || !file.type.startsWith('image/')) return showToast('Pilih file gambar yang valid.');
       if (file.size > 10 * 1024 * 1024) return showToast('Ukuran gambar maksimal 10 MB.');
-      const reader=new FileReader();
-      reader.onload=()=>{state.pendingImage={name:file.name,dataUrl:String(reader.result)};renderAttachmentPreview();};
-      reader.onerror=()=>showToast('Gagal membaca gambar.'); reader.readAsDataURL(file);
+      if (state.pendingImages.length >= 4) return showToast('Maksimal 4 gambar sekaligus.');
+      const reader = new FileReader();
+      reader.onload = () => {
+        const entry = { name: file.name, dataUrl: String(reader.result) };
+        state.pendingImages.push(entry);
+        state.pendingImage = state.pendingImages[0];
+        renderAttachmentPreview();
+      };
+      reader.onerror = () => showToast('Gagal membaca gambar.');
+      reader.readAsDataURL(file);
+    }
+
+    async function extractZipToText(buffer, maxChars = 65000) {
+      if (!window.JSZip) throw new Error('JSZip gagal dimuat. Periksa koneksi internet untuk membaca file ZIP.');
+      const zip = await JSZip.loadAsync(buffer);
+      const entries = Object.values(zip.files).filter(f => !f.dir && !SKIP_ARCHIVE_DIRS.test(f.name));
+      const allPaths = entries.map(f => f.name).sort();
+      let tree = allPaths.slice(0, 120).map(p => `- ${p}`).join('\n');
+      if (allPaths.length > 120) tree += `\n- ... (+${allPaths.length - 120} file lainnya)`;
+      let output = `Struktur isi arsip (${allPaths.length} file):\n${tree}\n`;
+      let used = output.length;
+      let readCount = 0;
+      const skipped = [];
+
+      for (const name of allPaths) {
+        const entry = zip.files[name];
+        const ext = getFileExt(name);
+        if (!TEXT_EXTS.has(ext) && !['makefile','dockerfile','license','readme'].includes(name.split('/').pop().toLowerCase())) {
+          skipped.push(name);
+          continue;
+        }
+        if (used >= maxChars) { skipped.push(`${name} (batas konteks)`); continue; }
+        try {
+          const content = await entry.async('string');
+          const safeContent = content.replace(/\u0000/g, '');
+          const remaining = maxChars - used;
+          const chunk = safeContent.length > Math.min(remaining, 20000)
+            ? safeContent.slice(0, Math.min(remaining, 20000)) + '\n[...dipotong...]'
+            : safeContent;
+          const block = `\n=== File dalam arsip: ${name} ===\n\`\`\`${ext}\n${chunk}\n\`\`\`\n`;
+          output += block;
+          used += block.length;
+          readCount++;
+        } catch (_) {
+          skipped.push(name);
+        }
+      }
+      if (skipped.length) {
+        output += `\nFile tidak diekstrak / biner (${skipped.length}): ${skipped.slice(0, 30).join(', ')}${skipped.length > 30 ? ', ...' : ''}`;
+      }
+      return { text: output, summary: `${allPaths.length} file (${readCount} terbaca)` };
     }
 
     async function readDocumentFile(file) {
       if (!file) return;
-      const ext=file.name.toLowerCase().split('.').pop();
+      if (file.type && file.type.startsWith('image/')) { readImageFile(file); return; }
+      if (file.size > 25 * 1024 * 1024) return showToast(`Ukuran ${file.name} terlalu besar (maks 25 MB).`);
+      const ext = getFileExt(file.name);
       try {
-        let text='';
-        if (ext==='txt' || file.type==='text/plain') {
-          text=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=reject;r.readAsText(file);});
-        } else if (ext==='pdf' || file.type==='application/pdf') {
+        let text = '';
+        let summary = '';
+        if (ext === 'pdf' || file.type === 'application/pdf') {
           if (!window.pdfjsLib) throw new Error('PDF.js gagal dimuat. Periksa koneksi internet.');
-          pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-          const buffer=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buffer}).promise;
-          const pages=[];
-          for (let pageNo=1; pageNo<=pdf.numPages; pageNo++) {
-            const page=await pdf.getPage(pageNo); const data=await page.getTextContent();
-            pages.push(`--- Halaman ${pageNo} ---\n`+data.items.map(item=>item.str).join(' '));
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buffer = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+          const pages = [];
+          for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+            const page = await pdf.getPage(pageNo);
+            const data = await page.getTextContent();
+            pages.push(`--- Halaman ${pageNo} ---\n` + data.items.map(item => item.str).join(' '));
           }
-          text=pages.join('\n\n');
-        } else throw new Error('Format dokumen hanya PDF atau TXT.');
-        if (!text.trim()) throw new Error('Tidak ada teks yang bisa diekstrak dari dokumen.');
-        if (text.length > 90000) text=text.slice(0,90000)+'\n\n[Dokumen dipotong karena melewati batas 90.000 karakter.]';
-        state.pendingFileText=text; state.pendingFileName=file.name; renderAttachmentPreview();
-      } catch(error) { console.error(error); showToast(error.message||'Gagal membaca dokumen.'); }
+          text = pages.join('\n\n');
+          summary = `${pdf.numPages} hal`;
+        } else {
+          const buffer = await file.arrayBuffer();
+          if (ext === 'zip' || ((ext === 'skill' || file.type.includes('zip')) && isZipBuffer(buffer))) {
+            const res = await extractZipToText(buffer, 65000);
+            text = res.text;
+            summary = res.summary;
+          } else if (TEXT_EXTS.has(ext) || (file.type && (file.type.startsWith('text/') || /json|xml|javascript|ecmascript|sql|yaml/.test(file.type))) || looksLikeTextBuffer(buffer)) {
+            const decoded = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+            const lineCount = decoded ? decoded.split(/\r?\n/).length : 0;
+            text = `\`\`\`${ext}\n${decoded}\n\`\`\``;
+            summary = `${lineCount} baris`;
+          } else {
+            text = `[File biner diunggah]\n- Nama: ${file.name}\n- Ekstensi: .${ext}\n- Tipe MIME: ${file.type || 'tidak diketahui'}\n- Ukuran: ${formatBytes(file.size)}\n- Terakhir diubah: ${file.lastModified ? new Date(file.lastModified).toLocaleString('id-ID') : '-'}\nCatatan: Isi mentah file biner ini tidak bisa diekstrak langsung di browser sebagai teks, tapi pengguna tetap bisa berdiskusi tentang file ini.`;
+            summary = 'metadata file';
+          }
+        }
+        if (!text.trim()) text = `[File "${file.name}" kosong (0 karakter teks).]`;
+        state.pendingFiles.push({
+          id: 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: file.name,
+          ext,
+          size: file.size,
+          text,
+          summary
+        });
+        syncCombinedPendingFiles();
+        renderAttachmentPreview();
+        showToast(`File siap: ${file.name}`);
+      } catch (error) {
+        console.error(error);
+        showToast(error.message || `Gagal membaca ${file.name}.`);
+      }
     }
 
     async function triggerAIResponse(userPrompt, imageBase64 = null, fileText = '') {
@@ -2614,30 +3817,103 @@
       renderMessages();
       const activeChatId = chat.id;
 
+      const aiRows = messagesInnerEl.querySelectorAll('.message-row.ai');
+      const liveRow = aiRows.length ? aiRows[aiRows.length - 1] : null;
+      const liveBubble = liveRow ? liveRow.querySelector('.bubble') : null;
+      if (liveRow) liveRow.classList.add('is-streaming');
+
+      let latestText = '';
+      let lastPaint = 0;
+      let paintTimer = null;
+      let latestThinking = '';
+      let latestTools = [];
+      const flushStreamPaint = () => {
+        state.streamFrame = null;
+        if (!liveBubble || getActiveChat()?.id !== activeChatId) return;
+        const stickBottom = isNearBottom(160);
+        let head = '';
+        if (latestTools.length) {
+          head += '<div class="tool-status-list">' + latestTools.map(t => `<span class="tool-status-chip">⚙ ${escapeHtml(TOOL_LABELS[t] || t)}</span>`).join('') + '</div>';
+        }
+        if (latestThinking) {
+          head += `<details class="thinking-box is-thinking" open><summary><span class="think-spinner" aria-hidden="true"></span><span class="think-label-live">Sedang berpikir…</span></summary><div class="thinking-body">${escapeHtml(latestThinking)}</div></details>`;
+        }
+        liveBubble.innerHTML = head + parseMarkdown(latestText, true) + '<span class="stream-cursor">▍</span>';
+        if (stickBottom) messagesContainerEl.scrollTop = messagesContainerEl.scrollHeight;
+        lastPaint = performance.now();
+      };
+      const scheduleStreamPaint = (fullText, extra = {}) => {
+        latestText = fullText || '';
+        if (extra.thinking !== undefined) latestThinking = extra.thinking;
+        if (Array.isArray(extra.tools)) latestTools = extra.tools;
+        if (state.streamFrame || paintTimer) return;
+        const minGap = latestText.length > 3500 ? 110 : (latestText.length > 1500 ? 75 : 45);
+        const wait = minGap - (performance.now() - lastPaint);
+        if (wait <= 0) {
+          state.streamFrame = requestAnimationFrame(flushStreamPaint);
+        } else {
+          paintTimer = setTimeout(() => {
+            paintTimer = null;
+            state.streamFrame = requestAnimationFrame(flushStreamPaint);
+          }, wait);
+        }
+      };
+
       try {
-        await fetchGroqResponse(userPrompt, (_token, fullText) => {
+        const finalRes = await fetchGroqResponse(userPrompt, (_token, fullText, extra) => {
           aiMsg.content = fullText;
-          if (getActiveChat()?.id === activeChatId) {
-            const row = [...messagesInnerEl.querySelectorAll('.message-row.ai')].at(-1);
-            const bubble = row?.querySelector('.bubble');
-            if (bubble) bubble.innerHTML = parseMarkdown(fullText) + '<span class="stream-cursor">▍</span>';
-            scrollToBottom();
-          }
+          if (extra?.thinking) aiMsg.thinking = extra.thinking;
+          if (Array.isArray(extra?.tools) && extra.tools.length) aiMsg.toolsUsed = extra.tools.slice();
+          if (getActiveChat()?.id === activeChatId) scheduleStreamPaint(fullText, extra);
         }, state.abortController.signal, imageBase64, fileText);
+        if (typeof finalRes === 'string' && finalRes) aiMsg.content = finalRes;
+        if (state.lastThinking) aiMsg.thinking = state.lastThinking;
+        if (Array.isArray(state.lastToolsUsed) && state.lastToolsUsed.length) aiMsg.toolsUsed = state.lastToolsUsed.slice();
         aiMsg.streaming = false;
-        if (!aiMsg.content) aiMsg.content = 'Groq tidak mengirimkan teks jawaban.';
+        if (!aiMsg.content) {
+          aiMsg.content = 'NanoAi tidak mengirimkan teks jawaban.';
+          aiMsg.truncated = false;
+        } else {
+          const fenceCount = (String(aiMsg.content).match(/```/g) || []).length;
+          if (state.lastFinishReason === 'length') {
+            aiMsg.truncated = true;
+            aiMsg.truncateReason = 'length';
+          } else if (fenceCount % 2 === 1) {
+            aiMsg.truncated = true;
+            aiMsg.truncateReason = 'unclosed_code';
+          } else {
+            aiMsg.truncated = false;
+            delete aiMsg.truncateReason;
+            delete aiMsg.truncateError;
+          }
+        }
       } catch (error) {
         aiMsg.streaming = false;
         if (error.name === 'AbortError') {
-          if (!aiMsg.content) aiMsg.content = 'Generasi dihentikan.';
+          if (!aiMsg.content) {
+            aiMsg.content = 'Generasi dihentikan.';
+            aiMsg.truncated = false;
+          } else {
+            aiMsg.truncated = true;
+            aiMsg.truncateReason = 'stopped';
+          }
         } else {
-          console.error('Groq request failed:', error);
-          aiMsg.content = aiMsg.content
-            ? `${aiMsg.content}\n\n---\n**Koneksi terputus:** ${error.message}`
-            : `**Gagal menghubungi Groq API:** ${error.message}\n\nPeriksa API key, koneksi internet, dan konfigurasi Groq.`;
-          showToast('Groq API gagal merespons');
+          console.error('NanoAi request failed:', error);
+          if (aiMsg.content) {
+            aiMsg.truncated = true;
+            aiMsg.truncateReason = 'error';
+            aiMsg.truncateError = error.message;
+            showToast('Respons terputus — klik Lanjutkan');
+          } else {
+            aiMsg.content = `**Gagal menghubungi NanoAi:** ${error.message}\n\nPeriksa API key, koneksi internet, dan konfigurasi NanoAi.`;
+            aiMsg.truncated = false;
+            showToast('NanoAi gagal merespons');
+          }
         }
       } finally {
+        if (paintTimer) { clearTimeout(paintTimer); paintTimer = null; }
+        if (state.streamFrame) { cancelAnimationFrame(state.streamFrame); state.streamFrame = null; }
+        if (liveRow) liveRow.classList.remove('is-streaming');
         finalizeAiMsg(aiMsg);
         state.abortController = null;
         state.isGenerating = false;
@@ -2646,7 +3922,11 @@
         chat.updatedAt = Date.now();
         saveToStorage();
         updateInputControls();
-        if (getActiveChat()?.id === activeChatId) renderMessages();
+        if (getActiveChat()?.id === activeChatId) {
+          renderMessages();
+          if (appSettings.autoArtifacts !== false) maybeAutoOpenArtifact(aiMsg);
+          if (appSettings.autoCompact !== false) maybeAutoCompactContext(chat);
+        }
         if (chat.messages.length === 2 && !chat.titleGenerated && chat.messages[0]?.role === 'user' && chat.messages[1]?.role === 'ai') {
           chat.titleGenerated = true;
           saveToStorage();
@@ -2717,7 +3997,12 @@
       }
     }
 
-    function scrollToBottom() {
+    function isNearBottom(threshold = 150) {
+      const el = messagesContainerEl;
+      return (el.scrollHeight - el.scrollTop - el.clientHeight) <= threshold;
+    }
+    function scrollToBottom(force = true) {
+      if (!force && !isNearBottom(150)) return;
       messagesContainerEl.scrollTop = messagesContainerEl.scrollHeight;
     }
 
@@ -2726,7 +4011,17 @@
        ======================================================================== */
     function renderSidebar() {
       chatHistoryListEl.innerHTML = '';
-      [...state.chats].sort((a,b) => Number(!!b.isPinned)-Number(!!a.isPinned) || (b.updatedAt||0)-(a.updatedAt||0)).forEach(chat => {
+      const q = (state.searchQuery || '').trim().toLowerCase();
+      let baseChats = state.chats;
+      if (state.activeProjectId) baseChats = baseChats.filter(c => c.projectId === state.activeProjectId);
+      const filtered = q
+        ? baseChats.filter(c => (c.title || '').toLowerCase().includes(q) || (c.messages || []).some(m => typeof m.content === 'string' && m.content.toLowerCase().includes(q)))
+        : baseChats;
+      if (!filtered.length) {
+        chatHistoryListEl.innerHTML = '<div style="padding:12px 10px;font-size:12px;color:#666;text-align:center;">Tidak ada chat yang cocok.</div>';
+        return;
+      }
+      [...filtered].sort((a,b) => Number(!!b.isPinned)-Number(!!a.isPinned) || (b.updatedAt||0)-(a.updatedAt||0)).forEach(chat => {
         const isActive = chat.id === state.activeChatId;
         const item = document.createElement('div');
         item.className = `history-item ${isActive ? 'active' : ''} ${chat.isPinned ? 'pinned' : ''}`;
@@ -2771,16 +4066,16 @@
         messagesInnerEl.innerHTML = `
           <div class="welcome-screen">
             <div class="welcome-logo" style="overflow:hidden;padding:0;">
-              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="NanoAi Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
             </div>
-            <h1 class="welcome-heading">Greeting!!! I am Nano AI</h1>
+            <h1 class="welcome-heading">Greeting!!! I am NanoAi</h1>
             <p class="welcome-sub">
               AI yg dicipatakan untuk membuat suasana hidupmu menjadi susah dan jenuh, agar hidupmu terasa lebih berat gunakan NANO AI 🗿
             </p>
             <div class="suggestions-grid">
               <div class="suggestion-chip" onclick="handleSendMessage('Siapa lu?')">
                 <span class="chip-title">Siapa lu?</span>
-                <span class="chip-desc">Kenalan sama Nano AI & kreatornya</span>
+                <span class="chip-desc">Kenalan sama NanoAi & kreatornya</span>
               </div>
               <div class="suggestion-chip" onclick="handleSendMessage('Roast gw dong')">
                 <span class="chip-title">Roast gw dong</span>
@@ -2812,7 +4107,16 @@
                 <span>•</span>
                 <span>${msg.timestamp}</span>
               </div>
-              <div class="bubble">${escapeHtml(msg.content).replace(/\n/g, '<br>')}${msg.imageData ? `<img class="generated-image" src="${msg.imageData}" alt="Gambar yang diupload">` : ''}${msg.attachmentName && !msg.imageData ? `<div style="font-size:11px;color:#777;margin-top:5px;">${escapeHtml(msg.attachmentName)}</div>` : ''}</div>
+              <div class="bubble">${escapeHtml(msg.content).replace(/\n/g, '<br>')}${(() => {
+                const imgs = Array.isArray(msg.imagesData) && msg.imagesData.length ? msg.imagesData : (msg.imageData ? [msg.imageData] : []);
+                let extra = imgs.map(src => `<img class="generated-image" src="${src}" alt="Gambar yang diupload">`).join('');
+                if (Array.isArray(msg.attachments) && msg.attachments.length) {
+                  extra += '<div class="msg-file-list">' + msg.attachments.map(f => `<span class="msg-file-badge" title="${escapeHtml(f.name)}"><strong>.${escapeHtml(f.ext || 'file')}</strong><span>${escapeHtml(f.name)}</span>${f.summary ? `<em>(${escapeHtml(f.summary)})</em>` : ''}</span>`).join('') + '</div>';
+                } else if (msg.attachmentName && !imgs.length) {
+                  extra += `<div style="font-size:11px;color:#666;margin-top:5px;">${escapeHtml(msg.attachmentName)}</div>`;
+                }
+                return extra;
+              })()}</div>
               <div class="bubble-actions">
                 <button class="msg-action-btn" data-copy-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copy</button>
                 <button class="msg-action-btn" data-edit-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg> Edit</button>
@@ -2823,19 +4127,20 @@
           const modelInfo = MODELS[msg.model] || MODELS.pintar;
           row.innerHTML = `
             <div class="ai-avatar">
-              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="NanoAi" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
             </div>
             <div class="bubble-wrapper">
               <div class="bubble-meta">
-                <span>Nano AI</span>
+                <span>NanoAi</span>
                 <span class="model-badge">${modelInfo.icon} ${modelInfo.name}</span>${msg.plugin ? `<span class="model-badge">Plugin: ${escapeHtml(msg.plugin)}</span>` : ''}${msg.fallback ? `<span class="model-badge">Fallback: Fast</span>` : ''}
                 <span>•</span>
                 <span>${msg.timestamp}</span>
               </div>
-              <div class="bubble">${parseMarkdown(msg.content)}</div>
+              <div class="bubble">${renderAiExtrasHtml(msg)}${parseMarkdown(msg.content)}${renderArtifactCardsHtml(msg, idx)}${renderContinueBarHtml(msg, idx)}</div>
               <div class="bubble-actions">
                 <button class="msg-action-btn" data-copy-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copy</button>
                 <button class="msg-action-btn" data-speak-idx="${idx}" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg> Baca</button>
+                <button class="msg-action-btn" data-branch-idx="${idx}" type="button" title="Cabangkan obrolan dari sini"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M6 8.5v7M18 8.5c0 4-6 4-12 7"/></svg> Cabangkan</button>
                 ${isLastAi ? `<button class="msg-action-btn" onclick="regenerateLastResponse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg> Regenerate</button>` : ''}${versionNavHtml(msg, idx)}
               </div>
             </div>
@@ -2983,16 +4288,7 @@
        EVENT LISTENERS
        ======================================================================== */
     function bindEvents() {
-      document.addEventListener('click', (event) => {
-        const codeButton = event.target.closest('.code-copy-btn');
-        if (!codeButton) return;
-        let code = '';
-        try { code = decodeURIComponent(codeButton.dataset.code || ''); } catch (_) { code = ''; }
-        const original = codeButton.textContent;
-        const done = () => { codeButton.textContent = 'Copied!'; setTimeout(() => { codeButton.textContent = original; }, 1200); };
-        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(() => { copyToClipboard(code); done(); });
-        else { copyToClipboard(code); done(); }
-      });
+      // Handler copy code ada di messagesInnerEl agar tidak terpanggil dua kali.
       document.getElementById('newChatBtn').addEventListener('click', () => createNewChat(true));
       document.getElementById('clearChatBtn').addEventListener('click', clearCurrentChat);
       document.getElementById('exportChatBtn')?.addEventListener('click', exportCurrentChat);
@@ -3049,11 +4345,19 @@
 
       chatInputEl.addEventListener('input', autoResizeTextarea);
       chatInputEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && (e.ctrlKey || e.shiftKey)) {
-          e.preventDefault();
-          handleSendMessage();
+        if (e.key === 'Escape') { closePluginPopover(); return; }
+        const enterSend = typeof appSettings !== 'undefined' && !!appSettings.enterToSend;
+        if (enterSend) {
+          if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            handleSendMessage();
+          }
+        } else {
+          if (e.key === 'Enter' && (e.ctrlKey || e.shiftKey)) {
+            e.preventDefault();
+            handleSendMessage();
+          }
         }
-        // Enter biasa tetap membuat baris baru.
       });
 
       sendBtnEl.addEventListener('click', () => handleSendMessage());
@@ -3063,7 +4367,7 @@
         const value = e.target.value;
         if (GROQ_MODELS[value] && value !== 'vision') {
           state.selectedGroqModel = value; saveToStorage();
-          showToast(`Model Groq: ${GROQ_MODELS[value].name}`);
+          showToast(`Model NanoAi: ${GROQ_MODELS[value].name}`);
         }
       });
       document.getElementById('autoplayTtsHeaderBtn').addEventListener('click', () => {
@@ -3091,8 +4395,8 @@
       document.getElementById('clearMemoryBtn').addEventListener('click', clearUserMemory);
       document.getElementById('imageUploadBtn').addEventListener('click',()=>document.getElementById('imageUpload').click());
       document.getElementById('documentUploadBtn').addEventListener('click',()=>document.getElementById('documentUpload').click());
-      document.getElementById('imageUpload').addEventListener('change',e=>{readImageFile(e.target.files[0]);e.target.value='';});
-      document.getElementById('documentUpload').addEventListener('change',e=>{readDocumentFile(e.target.files[0]);e.target.value='';});
+      document.getElementById('imageUpload').addEventListener('change',e=>{const files=Array.from(e.target.files||[]);e.target.value='';files.forEach(f=>readImageFile(f));});
+      document.getElementById('documentUpload').addEventListener('change',async e=>{const files=Array.from(e.target.files||[]);e.target.value='';for(const f of files)await readDocumentFile(f);});
       document.getElementById('closePreviewModal').addEventListener('click',closeLivePreview);
       document.getElementById('livePreviewModal').addEventListener('click',e=>{if(e.target.id==='livePreviewModal')closeLivePreview();});
       messagesInnerEl.addEventListener('click',e=>{
@@ -3114,6 +4418,8 @@
     const GROQ_CONTEXT_LIMIT = 131072;
     const appSettings = {
       temperature: 0.7, maxTokens: 0, autoFallback: true,
+      maxContextMessages: 0, customSystemPrompt: '', keepFileContext: true, reasoningEffort: 'low', autoTools: true, autoCompact: true, autoArtifacts: true,
+      fontSize: 14, enterToSend: false,
       ttsVoice: '', ttsRate: 1,
       backupDays: 7, lastBackup: 0, lastBackupPrompt: 0, installedAt: 0,
       plugins: { waktu: true, wiki: true, cuaca: true, hitung: true },
@@ -3128,7 +4434,7 @@
         if (raw && typeof raw === 'object') {
           Object.keys(appSettings).forEach(k => { if (k in raw && k !== 'plugins' && k !== 'customPlugins') appSettings[k] = raw[k]; });
           if (raw.plugins && typeof raw.plugins === 'object') Object.keys(appSettings.plugins).forEach(k => { if (typeof raw.plugins[k] === 'boolean') appSettings.plugins[k] = raw.plugins[k]; });
-          if (Array.isArray(raw.customPlugins)) appSettings.customPlugins = raw.customPlugins.filter(p => p && typeof p.name === 'string' && typeof p.command === 'string' && typeof p.template === 'string').slice(0, 20);
+          if (Array.isArray(raw.customPlugins)) appSettings.customPlugins = raw.customPlugins.filter(p => p && typeof p.name === 'string' && typeof p.command === 'string' && typeof p.template === 'string').slice(0, 40);
         }
       } catch (_) {}
       const t = Number(appSettings.temperature); appSettings.temperature = Number.isFinite(t) ? Math.min(1.5, Math.max(0, t)) : 0.7;
@@ -3280,26 +4586,51 @@
     /* ---------- Error Groq yang ramah + token ---------- */
     function friendlyGroqError(status, detail) {
       const d = detail ? ` (${detail})` : '';
-      if (status === 401) return `Key Groq di server ditolak (401). Cek environment variable GROQ_API_KEY di Vercel.${d}`;
-      if (status === 403) return `Akses ditolak (403). Pastikan alamat web ini terdaftar di ALLOWED_ORIGINS (environment variable Vercel).${d}`;
-      if (status === 404) return `Model tidak ditemukan/tersedia (404). Coba pilih model Groq lain di Pengaturan.${d}`;
+      if (status === 401) return `API key NanoAi ditolak (401). Periksa konfigurasi key, mungkin salah atau sudah tidak aktif.${d}`;
+      if (status === 403) return `Akses ditolak (403). Cek key dan izin akun NanoAi.${d}`;
+      if (status === 404) return `Model tidak ditemukan/tersedia (404). Coba pilih model NanoAi lain di Pengaturan.${d}`;
       if (status === 413) return `Percakapan atau dokumen terlalu panjang (413). Mulai chat baru atau pakai dokumen yang lebih pendek.${d}`;
-      if (status === 429) return `Kena rate limit Groq (429). Tunggu sebentar lalu coba lagi, atau pindah ke model Fast.${d}`;
-      if (status >= 500) return `Server Groq lagi bermasalah (${status}). Coba lagi beberapa saat.${d}`;
-      return `Permintaan ditolak Groq (${status}).${d}`;
+      if (status === 429) return `Kena batas permintaan NanoAi (429). Tunggu sebentar lalu coba lagi, atau pindah ke model Fast.${d}`;
+      if (status >= 500) return `Server NanoAi lagi bermasalah (${status}). Coba lagi beberapa saat.${d}`;
+      return `Permintaan ditolak NanoAi (${status}).${d}`;
     }
     function estimateTokens(text) { return Math.ceil(String(text || '').length / 3.8); }
     function updateTokenIndicator() {
       const el = byId('tokenIndicator'); if (!el) return;
       const chat = getActiveChat();
-      let total = estimateTokens(getPersonaSystemPrompt(state.selectedModel));
-      if (chat) chat.messages.forEach(m => { if (typeof m.content === 'string' && (m.role === 'user' || m.role === 'ai')) total += estimateTokens(m.content) + 4; });
+      const maxCtx = Number(appSettings.maxContextMessages) || 0;
+      const rawMsgs = chat ? chat.messages.filter(m => (m.role === 'user' || m.role === 'ai') && typeof m.content === 'string') : [];
+      const activeMsgs = maxCtx > 0 ? rawMsgs.slice(-maxCtx) : rawMsgs;
+      const fmtNum = (n) => Number(n || 0).toLocaleString('id-ID');
+
+      let msgEst = 0;
+      activeMsgs.forEach(m => {
+        msgEst += estimateTokens(m.content);
+        if (m.role === 'user' && appSettings.keepFileContext !== false && m.fileContext) {
+          msgEst += estimateTokens(m.fileContext);
+        }
+      });
       const typed = estimateTokens(chatInputEl.value) + estimateTokens(state.pendingFileText || '');
-      total += typed;
-      const pct = total / GROQ_CONTEXT_LIMIT * 100;
-      const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' rb' : String(n);
+      const hasReal = chat && chat.lastUsage && typeof chat.lastUsage.total_tokens === 'number' && chat.lastUsage.total_tokens > 0;
+
+      const baseTotal = hasReal ? chat.lastUsage.total_tokens : msgEst;
+      const pct = baseTotal / GROQ_CONTEXT_LIMIT * 100;
+      let leftLabel;
+      if (hasReal) {
+        leftLabel = `${fmtNum(chat.lastUsage.total_tokens)} token`;
+      } else if (activeMsgs.length === 0) {
+        leftLabel = '0 token';
+      } else {
+        leftLabel = `≈ ${fmtNum(msgEst)} token`;
+      }
+      const detailReal = hasReal
+        ? ` · in ${fmtNum(chat.lastUsage.prompt_tokens)} / out ${fmtNum(chat.lastUsage.completion_tokens)}`
+        : '';
+      const compactBtn = (chat && chat.messages.length >= 6)
+        ? ' <button type="button" id="compactCtxBtn" class="compact-btn" title="Ringkas pesan lama biar hemat token">Padatkan</button>'
+        : '';
       el.className = 'token-indicator' + (pct > 85 ? ' danger' : pct > 60 ? ' warn' : '');
-      el.innerHTML = `<span>≈ ${fmt(total)} token konteks</span><span>${pct.toFixed(pct < 10 ? 1 : 0)}% dari ${fmt(GROQ_CONTEXT_LIMIT)}${typed ? ` · ketikan ≈ ${fmt(typed)}` : ''}</span>`;
+      el.innerHTML = `<span>${leftLabel}</span><span>${pct.toFixed(pct < 10 ? 2 : 1)}% dari ${fmtNum(GROQ_CONTEXT_LIMIT)}${detailReal}${typed ? ` · draf ≈ ${fmtNum(typed)}` : ''}${compactBtn}</span>`;
     }
     (function wrapForTokens() {
       const rm = renderMessages; renderMessages = function () { const r = rm.apply(this, arguments); try { updateTokenIndicator(); } catch (_) {} return r; };
@@ -3326,7 +4657,7 @@
     const BUILTIN_PLUGINS = [
       { id: 'waktu', name: 'Waktu & Tanggal', desc: 'AI selalu tahu tanggal dan jam sekarang.', command: null, usage: '' },
       { id: 'wiki', name: 'Wikipedia', desc: '/wiki <topik> : ringkasan dari Wikipedia Indonesia.', command: 'wiki', usage: '/wiki Candi Borobudur' },
-      { id: 'cuaca', name: 'Cuaca', desc: '/cuaca <kota> : cuaca terkini dan 3 hari (Open-Meteo).', command: 'cuaca', usage: '/cuaca Padang' },
+      { id: 'cuaca', name: 'Cuaca', desc: '/cuaca <kota> : cuaca terkini dan 3 hari.', command: 'cuaca', usage: '/cuaca Padang' },
       { id: 'hitung', name: 'Kalkulator', desc: '/hitung <ekspresi> : hitung presisi, mis. /hitung (12+8)*3^2', command: 'hitung', usage: '/hitung (12+8)*3^2' }
     ];
     const PLUGIN_RUNNERS = {
@@ -3345,7 +4676,7 @@
         const c = w.current, d = w.daily; if (!c || !d) throw new Error('data cuaca kosong');
         const wm = (code) => WMO_TEXT[code] || `kode ${code}`;
         const days = d.time.map((t, i) => `${t}: ${wm(d.weather_code[i])}, ${d.temperature_2m_min[i]} sampai ${d.temperature_2m_max[i]}°C, peluang hujan ${d.precipitation_probability_max[i] ?? '?'}%`).join('\n');
-        return `Cuaca ${loc.name}${loc.admin1 ? ', ' + loc.admin1 : ''}${loc.country ? ', ' + loc.country : ''} (Open-Meteo)\nSekarang: ${wm(c.weather_code)}, ${c.temperature_2m}°C (terasa ${c.apparent_temperature}°C), lembap ${c.relative_humidity_2m}%, angin ${c.wind_speed_10m} km/jam, hujan ${c.precipitation} mm\nPrakiraan:\n${days}`;
+        return `Cuaca ${loc.name}${loc.admin1 ? ', ' + loc.admin1 : ''}${loc.country ? ', ' + loc.country : ''} (NanoAi)\nSekarang: ${wm(c.weather_code)}, ${c.temperature_2m}°C (terasa ${c.apparent_temperature}°C), lembap ${c.relative_humidity_2m}%, angin ${c.wind_speed_10m} km/jam, hujan ${c.precipitation} mm\nPrakiraan:\n${days}`;
       },
       hitung: async (arg) => {
         const expr = arg.replace(/,/g, '.').replace(/\^/g, '**').replace(/×/g, '*').replace(/÷/g, '/').replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
@@ -3356,19 +4687,189 @@
         return `Ekspresi: ${arg}\nHasil: ${val}`;
       }
     };
+    function sanitizeCommand(raw) {
+      let c = String(raw || '').toLowerCase().replace(/\.(zip|skill|md|markdown|txt|json)$/i, '').replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+      if (c.length < 2) c = 'skill-' + Math.random().toString(36).slice(2, 6);
+      return c;
+    }
+    function ensureUniqueCommand(base) {
+      let cmd = sanitizeCommand(base);
+      const used = (x) => BUILTIN_PLUGINS.some(p => p.command === x) || appSettings.customPlugins.some(p => p.command.toLowerCase() === x);
+      if (!used(cmd)) return cmd;
+      let i = 2;
+      while (used(`${cmd.slice(0, 20)}-${i}`)) i++;
+      return `${cmd.slice(0, 20)}-${i}`;
+    }
+    function parseYamlFrontmatter(text) {
+      const s = String(text || '');
+      const m = s.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+      if (!m) return { meta: {}, body: s };
+      const meta = {};
+      m[1].split(/\r?\n/).forEach(line => {
+        const kv = line.match(/^([a-zA-Z0-9_-]+)\s*:\s*(.*)$/);
+        if (kv) meta[kv[1].toLowerCase()] = kv[2].trim().replace(/^["']|["']$/g, '');
+      });
+      return { meta, body: m[2].trim() };
+    }
+    function savePluginEntry(entry) {
+      if (appSettings.customPlugins.length >= 40) throw new Error('Maksimal 40 plugin / skill.');
+      const maxLen = 24000;
+      const tpl = String(entry.template || '').slice(0, maxLen);
+      const item = {
+        name: String(entry.name || entry.command || 'Skill').slice(0, 40),
+        command: ensureUniqueCommand(entry.command || entry.name),
+        description: String(entry.description || '').slice(0, 140),
+        template: tpl,
+        sourceType: String(entry.sourceType || 'custom').slice(0, 10),
+        fileName: String(entry.fileName || '').slice(0, 80),
+        enabled: true,
+        activeInChat: entry.activeInChat === true
+      };
+      appSettings.customPlugins.push(item);
+      try { saveAppSettings(); } catch (_) {
+        item.template = item.template.slice(0, 6000);
+        saveAppSettings();
+        showToast(`Skill ${item.name} dipersingkat agar muat di penyimpanan lokal.`);
+      }
+      return item;
+    }
+
+    async function importSkillFile(file) {
+      if (!file) return;
+      if (file.size > 20 * 1024 * 1024) return showToast(`File ${file.name} terlalu besar (maks 20 MB).`);
+      const ext = getFileExt(file.name);
+      try {
+        const buffer = await file.arrayBuffer();
+        const isZip = ext === 'zip' || ((ext === 'skill' || file.type.includes('zip')) && isZipBuffer(buffer));
+
+        if (ext === 'json') {
+          const parsed = JSON.parse(new TextDecoder('utf-8').decode(buffer));
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.plugins) ? parsed.plugins : [parsed]);
+          let count = 0;
+          list.forEach(p => {
+            if (!p || typeof p !== 'object') return;
+            const tpl = p.template || p.instructions || p.content || p.prompt || '';
+            if (!tpl) return;
+            savePluginEntry({ name: p.name || file.name, command: p.command || p.name || file.name, description: p.description || '', template: tpl, sourceType: 'json', fileName: file.name, activeInChat: !!p.activeInChat });
+            count++;
+          });
+          if (!count) throw new Error('Tidak ada plugin valid di file JSON.');
+          renderPluginList(); updateChatPluginUI();
+          showToast(`${count} plugin diimpor dari ${file.name}`);
+          return;
+        }
+
+        if (isZip) {
+          if (!window.JSZip) throw new Error('JSZip belum dimuat. Cek koneksi internet.');
+          const zip = await JSZip.loadAsync(buffer);
+          const files = Object.values(zip.files).filter(f => !f.dir && !SKIP_ARCHIVE_DIRS.test(f.name));
+          const skillEntry = files.find(f => /(^|\/)SKILL\.md$/i.test(f.name))
+            || files.find(f => /\.md$/i.test(f.name))
+            || files.find(f => /\.(txt|skill)$/i.test(f.name));
+          if (!skillEntry) throw new Error(`Tidak ditemukan file SKILL.md / .md / .txt di dalam ${file.name}.`);
+          const rawSkill = await skillEntry.async('string');
+          const { meta, body } = parseYamlFrontmatter(rawSkill);
+          let combined = body || rawSkill;
+          const extras = files.filter(f => f.name !== skillEntry.name && /\.(md|txt|json|js|py|html|css|yml|yaml)$/i.test(f.name)).slice(0, 6);
+          if (extras.length) {
+            combined += `\n\n[File referensi di dalam paket skill ${file.name}: ${files.map(f => f.name).slice(0, 25).join(', ')}]`;
+            let budget = Math.max(0, 20000 - combined.length);
+            for (const ex of extras) {
+              if (budget < 400) break;
+              try {
+                const t = await ex.async('string');
+                const slice = t.slice(0, Math.min(budget, 4000));
+                combined += `\n\n--- ${ex.name} ---\n${slice}`;
+                budget -= slice.length;
+              } catch (_) {}
+            }
+          }
+          const saved = savePluginEntry({
+            name: meta.name || file.name.replace(/\.(zip|skill)$/i, ''),
+            command: meta.command || meta.name || file.name,
+            description: meta.description || `Paket skill dari ${file.name} (${files.length} file)`,
+            template: combined,
+            sourceType: ext === 'skill' ? 'skill' : 'zip',
+            fileName: file.name,
+            activeInChat: true
+          });
+          renderPluginList(); updateChatPluginUI();
+          showToast(`Skill /${saved.command} berhasil di-upload & aktif di chat!`);
+          return;
+        }
+
+        const raw = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+        if (!raw.trim()) throw new Error(`File ${file.name} kosong.`);
+        const { meta, body } = parseYamlFrontmatter(raw);
+        const saved = savePluginEntry({
+          name: meta.name || file.name.replace(/\.(skill|md|markdown|txt)$/i, ''),
+          command: meta.command || meta.name || file.name,
+          description: meta.description || body.replace(/\s+/g, ' ').slice(0, 95),
+          template: body || raw,
+          sourceType: ext === 'skill' ? 'skill' : (ext === 'txt' ? 'txt' : 'md'),
+          fileName: file.name,
+          activeInChat: true
+        });
+        renderPluginList(); updateChatPluginUI();
+        showToast(`Skill /${saved.command} berhasil di-upload & aktif di chat!`);
+      } catch (e) {
+        console.error(e);
+        showToast(e.message || `Gagal mengimpor ${file.name}`);
+      }
+    }
+
     async function applyPlugins(userPrompt, signal) {
       const out = { system: '', prompt: userPrompt, label: null };
       if (appSettings.plugins.waktu) {
         let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) {}
         out.system += `\n\n[Info waktu saat ini] ${new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}${tz ? ` (zona ${tz})` : ''}.`;
       }
+
+      const activeSkills = appSettings.customPlugins.filter(p => p.enabled !== false && p.activeInChat === true);
+      if (activeSkills.length) {
+        let skillBudget = 24000;
+        const blocks = [];
+        for (const sk of activeSkills) {
+          if (skillBudget <= 300) break;
+          const body = String(sk.template || '').slice(0, Math.min(skillBudget, 10000));
+          blocks.push(`### Skill: ${sk.name} (/${sk.command})\n${body}`);
+          skillBudget -= body.length;
+        }
+        if (blocks.length) {
+          out.system += `\n\n[SKILL & PLUGIN AKTIF DI PERCAKAPAN INI]\nIkuti instruksi dari skill berikut bila relevan dengan pesan user:\n\n${blocks.join('\n\n')}`;
+          out.label = activeSkills.length === 1 ? activeSkills[0].name : `${activeSkills.length} Skill`;
+        }
+      }
+
       const m = String(userPrompt).match(/^\/([a-z0-9_-]+)\s*([\s\S]*)$/i);
       if (!m) return out;
       const cmd = m[1].toLowerCase(), arg = m[2].trim();
+      const QUICK_TPLS = {
+        review: 'Lakukan code review mendalam (bug, edge case, performa, keamanan) dan beri versi perbaikan:\n\n',
+        refactor: 'Refactor kode berikut agar lebih bersih, modular, mudah dibaca, tanpa mengubah fungsinya:\n\n',
+        jelasin: 'Jelaskan konsep atau kode berikut dengan bahasa santai, terstruktur, dan analogi sehari-hari:\n\n',
+        ringkas: 'Ringkas teks berikut menjadi poin-poin inti yang padat, jelas, dan mudah dipindai:\n\n',
+        web: `Buat atau ubah kode menjadi SATU file HTML lengkap siap live-preview di Artifacts dengan CSS yang BENAR-BENAR niat dan sesuai gaya yang diminta user (bukan cuma ganti warna polos!). Wajib terapkan properti CSS nyata sesuai gaya:
+- Jika GLASSMORPHISM: wajib ada background dengan beberapa blob/radial-gradient warna berlapis agar efek blur terlihat, kartu pakai background: rgba(255,255,255,0.12) (atau gelap rgba(18,18,24,0.55)), backdrop-filter: blur(18px) saturate(160%), -webkit-backdrop-filter: blur(18px), border: 1px solid rgba(255,255,255,0.28), soft shadow berlapis.
+- Jika NEOBRUTALISM: wajib border tegas 3px solid #111 (bukan border tipis), sudut tegas/agak kotak (0-12px), hard offset shadow TANPA blur seperti box-shadow: 6px 6px 0 #111, tombol punya efek tekan (:active transform: translate(3px, 3px); box-shadow: 2px 2px 0 #111), tipografi tebal (weight 700-900).
+- Jika HYBRID GLASSMORPHISM + NEOBRUTALISM: kombinasikan keduanya secara nyata—background gradient/orb berwarna agar blur tembus pandang terlihat jelas + kartu semi-transparan dengan backdrop-filter: blur(16px) + border tebal 3px solid #111 + hard offset shadow 6px 6px 0 #111 (jangan cuma mewarnai biru + merah polos!).
+- Selalu gunakan Google Fonts (Space Grotesk / Plus Jakarta Sans), layout responsif Grid/Flexbox, spacing lega, ikon SVG inline, dan interaksi JS yang jalan.
+
+Permintaan user:
+`
+      };
+      if (QUICK_TPLS[cmd]) {
+        out.prompt = QUICK_TPLS[cmd] + (arg || '(tidak ada teks setelah perintah)');
+        out.label = '/' + cmd;
+        return out;
+      }
       const custom = appSettings.customPlugins.find(p => p.enabled !== false && p.command.toLowerCase() === cmd);
       if (custom) {
-        out.prompt = custom.template.includes('{{input}}') ? custom.template.replace(/\{\{input\}\}/g, arg) : `${custom.template}\n\n${arg}`;
-        out.label = custom.name; return out;
+        out.prompt = custom.template.includes('{{input}}')
+          ? custom.template.replace(/\{\{input\}\}/g, arg)
+          : `${custom.template}\n\n[Permintaan user]\n${arg || '(jalankan instruksi skill di atas)'}`;
+        out.label = custom.name;
+        return out;
       }
       const plugin = BUILTIN_PLUGINS.find(p => p.command === cmd && appSettings.plugins[p.id]);
       if (!plugin) return out;
@@ -3383,22 +4884,172 @@
       out.prompt = `Pengguna meminta info "${arg}" lewat plugin /${cmd}. Jawab berdasarkan data berikut, jangan mengarang di luar data, dan sebut sumbernya bila ada:\n\n${ctx}`;
       return out;
     }
+
+    function openSkillViewModal(index) {
+      const p = appSettings.customPlugins[index];
+      if (!p) return;
+      byId('skillViewTitle').textContent = `/${p.command} · ${p.name}`;
+      byId('skillViewMeta').textContent = `Tipe: ${(p.sourceType || 'custom').toUpperCase()}${p.fileName ? ` · File: ${p.fileName}` : ''} · ${p.template.length.toLocaleString('id-ID')} karakter`;
+      byId('skillViewBody').textContent = p.template;
+      byId('skillViewExportBtn').onclick = () => {
+        const md = `---\nname: ${p.name}\ncommand: ${p.command}\ndescription: ${p.description || ''}\n---\n\n${p.template}\n`;
+        downloadBlob(md, `${p.command}.md`, 'text/markdown;charset=utf-8');
+        showToast(`Diekspor sebagai ${p.command}.md`);
+      };
+      byId('skillViewModal').classList.add('open');
+    }
+
     function renderPluginList() {
       const box = byId('pluginList'); if (!box) return;
       const rows = BUILTIN_PLUGINS.map(p => `<label class="setting-toggle plugin-row"><span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.desc)}</small></span><input type="checkbox" data-plg="${p.id}" ${appSettings.plugins[p.id] ? 'checked' : ''}></label>`);
-      const custom = appSettings.customPlugins.map((p, i) => `<div class="setting-toggle plugin-row"><span><strong>/${escapeHtml(p.command)} · ${escapeHtml(p.name)}</strong><small>${escapeHtml(p.template.slice(0, 90))}${p.template.length > 90 ? '…' : ''}</small></span><span class="plugin-actions"><input type="checkbox" data-cplg="${i}" ${p.enabled !== false ? 'checked' : ''}><button type="button" class="settings-btn" data-cplg-del="${i}">Hapus</button></span></div>`);
+      const custom = appSettings.customPlugins.map((p, i) => `
+        <div class="plugin-row-card">
+          <div class="plugin-row-top">
+            <div style="min-width:0;flex:1;">
+              <strong>/${escapeHtml(p.command)} · ${escapeHtml(p.name)} <span class="plugin-src-badge">${escapeHtml((p.sourceType || 'custom').toUpperCase())}</span></strong>
+              <small>${escapeHtml(p.description || p.template.replace(/\s+/g, ' ').slice(0, 95))}${(p.fileName ? ` · ${escapeHtml(p.fileName)}` : '')}</small>
+            </div>
+            <input type="checkbox" data-cplg="${i}" ${p.enabled !== false ? 'checked' : ''} title="Tampilkan di menu chat">
+          </div>
+          <div class="plugin-row-meta">
+            <label class="plugin-chat-toggle"><input type="checkbox" data-cplg-chat="${i}" ${p.activeInChat ? 'checked' : ''}><span>Aktif otomatis di percakapan</span></label>
+            <span class="plugin-actions">
+              <button type="button" class="plugin-mini-btn" data-cplg-view="${i}">Isi</button>
+              <button type="button" class="plugin-mini-btn" data-cplg-del="${i}">Hapus</button>
+            </span>
+          </div>
+        </div>`);
       box.innerHTML = rows.concat(custom).join('');
+      updateChatPluginUI();
     }
+
+    function renderPluginPopover(filter = '') {
+      const pop = byId('pluginPopover'); if (!pop) return;
+      const q = String(filter || '').trim().toLowerCase();
+      const uploaded = appSettings.customPlugins
+        .map((p, i) => ({ ...p, _idx: i }))
+        .filter(p => p.enabled !== false && (!q || p.command.toLowerCase().includes(q) || p.name.toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q)));
+      const builtins = BUILTIN_PLUGINS
+        .filter(p => p.command && appSettings.plugins[p.id] && (!q || p.command.includes(q) || p.name.toLowerCase().includes(q)));
+
+      let htmlPop = `
+        <div class="plugin-popover-header">
+          <div>
+            <strong>Plugin & Skill</strong>
+            <small>Klik "Aktifkan" agar AI selalu pakai skill, atau klik nama untuk menyisipkan /perintah.</small>
+          </div>
+          <button type="button" class="plugin-mini-btn" id="popoverManagePluginsBtn">Upload / Kelola</button>
+        </div>`;
+
+      htmlPop += '<div class="plugin-popover-group-label">Skill & Plugin Terupload</div>';
+      if (uploaded.length) {
+        htmlPop += uploaded.map(p => `
+          <div class="plugin-popover-item ${p.activeInChat ? 'is-active' : ''}">
+            <div class="plugin-item-main" data-pop-insert="/${escapeHtml(p.command)} ">
+              <div class="plugin-item-title">
+                <span>/${escapeHtml(p.command)}</span>
+                <span style="font-weight:400;color:#d4d4d8;">${escapeHtml(p.name)}</span>
+                <span class="plugin-src-badge">${escapeHtml((p.sourceType || 'custom').toUpperCase())}</span>
+              </div>
+              <div class="plugin-item-desc">${escapeHtml(p.description || p.template.replace(/\s+/g, ' ').slice(0, 80))}</div>
+            </div>
+            <div class="plugin-item-btns">
+              <button type="button" class="plugin-mini-btn ${p.activeInChat ? 'active' : ''}" data-pop-toggle="${p._idx}">${p.activeInChat ? 'Aktif' : 'Aktifkan'}</button>
+              <button type="button" class="plugin-mini-btn" data-pop-insert="/${escapeHtml(p.command)} ">Pakai</button>
+            </div>
+          </div>`).join('');
+      } else {
+        htmlPop += `<div class="plugin-empty-state">${q ? 'Tidak ada skill yang cocok.' : 'Belum ada skill/plugin terupload. Upload file .zip, .skill, .md, atau .json di Pengaturan.'}</div>`;
+      }
+
+      const quickCmds = [
+        { cmd: 'review', name: 'Review Kode', desc: 'Cek bug, performa, keamanan & saran perbaikan.' },
+        { cmd: 'refactor', name: 'Refactor Rapi', desc: 'Rapikan kode agar lebih bersih & modular.' },
+        { cmd: 'jelasin', name: 'Jelasin Santai', desc: 'Jelaskan konsep/kode pakai analogi gampang.' },
+        { cmd: 'ringkas', name: 'Ringkas Poin', desc: 'Ubah teks panjang jadi poin inti yang padat.' },
+        { cmd: 'web', name: 'Desain Web Pro', desc: 'Blueprint CSS modern (glassmorphism, neobrutalism, bento, dll).' }
+      ].filter(x => !q || x.cmd.includes(q) || x.name.toLowerCase().includes(q));
+      if (quickCmds.length) {
+        htmlPop += '<div class="plugin-popover-group-label">Perintah Cepat</div>';
+        htmlPop += quickCmds.map(x => `
+          <div class="plugin-popover-item">
+            <div class="plugin-item-main" data-pop-insert="/${x.cmd} ">
+              <div class="plugin-item-title"><span>/${x.cmd}</span><span style="font-weight:400;color:#d4d4d8;">${x.name}</span></div>
+              <div class="plugin-item-desc">${x.desc}</div>
+            </div>
+            <div class="plugin-item-btns"><button type="button" class="plugin-mini-btn" data-pop-insert="/${x.cmd} ">Pakai</button></div>
+          </div>`).join('');
+      }
+
+      if (builtins.length) {
+        htmlPop += '<div class="plugin-popover-group-label">Plugin Bawaan</div>';
+        htmlPop += builtins.map(p => `
+          <div class="plugin-popover-item">
+            <div class="plugin-item-main" data-pop-insert="/${escapeHtml(p.command)} ">
+              <div class="plugin-item-title"><span>/${escapeHtml(p.command)}</span><span style="font-weight:400;color:#d4d4d8;">${escapeHtml(p.name)}</span></div>
+              <div class="plugin-item-desc">${escapeHtml(p.desc)}</div>
+            </div>
+            <div class="plugin-item-btns">
+              <button type="button" class="plugin-mini-btn" data-pop-insert="/${escapeHtml(p.command)} ">Pakai</button>
+            </div>
+          </div>`).join('');
+      }
+      pop.innerHTML = htmlPop;
+    }
+
+    function updateChatPluginUI() {
+      const active = appSettings.customPlugins
+        .map((p, i) => ({ ...p, _idx: i }))
+        .filter(p => p.enabled !== false && p.activeInChat === true);
+      const btn = byId('pluginMenuBtn');
+      const dot = byId('pluginCountDot');
+      if (btn) btn.classList.toggle('has-active', active.length > 0);
+      if (dot) dot.textContent = String(active.length);
+
+      const bar = byId('activeSkillsBar');
+      if (bar) {
+        bar.hidden = active.length === 0;
+        bar.innerHTML = active.map(p => `
+          <span class="skill-pill" title="Skill aktif di percakapan: ${escapeHtml(p.name)}">
+            <span class="plugin-src-badge" style="font-size:8.5px;padding:0 4px;">${escapeHtml((p.sourceType || 'custom').toUpperCase())}</span>
+            <span class="skill-pill-name">${escapeHtml(p.name)}</span>
+            <button type="button" class="skill-pill-remove" data-pill-off="${p._idx}" aria-label="Nonaktifkan ${escapeHtml(p.name)}">×</button>
+          </span>`).join('');
+      }
+      const pop = byId('pluginPopover');
+      if (pop && pop.classList.contains('open')) {
+        const val = chatInputEl.value;
+        const m = val.match(/^\/([a-z0-9_-]*)$/i);
+        renderPluginPopover(m ? m[1] : '');
+      }
+    }
+    function openPluginPopover(filter = '') {
+      const pop = byId('pluginPopover'), btn = byId('pluginMenuBtn');
+      if (!pop) return;
+      renderPluginPopover(filter);
+      pop.classList.add('open');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+    }
+    function closePluginPopover() {
+      const pop = byId('pluginPopover'), btn = byId('pluginMenuBtn');
+      if (!pop) return;
+      pop.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
     function addCustomPlugin() {
-      const name = byId('plgName').value.trim(), cmd = byId('plgCmd').value.trim().replace(/^\//, '').toLowerCase(), tpl = byId('plgTpl').value.trim();
+      const name = byId('plgName').value.trim();
+      const cmd = byId('plgCmd').value.trim().replace(/^\//, '').toLowerCase();
+      const desc = byId('plgDesc')?.value.trim() || '';
+      const tpl = byId('plgTpl').value.trim();
       if (!name || !cmd || !tpl) return showToast('Isi nama, perintah, dan template dulu.');
-      if (!/^[a-z0-9_-]{2,20}$/.test(cmd)) return showToast('Perintah: 2-20 karakter (huruf, angka, - atau _).');
+      if (!/^[a-z0-9_-]{2,24}$/.test(cmd)) return showToast('Perintah: 2-24 karakter (huruf, angka, - atau _).');
       if (BUILTIN_PLUGINS.some(p => p.command === cmd) || appSettings.customPlugins.some(p => p.command === cmd)) return showToast('Perintah itu sudah dipakai.');
-      if (tpl.length > 1500) return showToast('Template maksimal 1500 karakter.');
-      if (appSettings.customPlugins.length >= 20) return showToast('Maksimal 20 plugin kustom.');
-      appSettings.customPlugins.push({ name: name.slice(0, 30), command: cmd, template: tpl, enabled: true });
+      if (tpl.length > 24000) return showToast('Template maksimal 24.000 karakter.');
+      if (appSettings.customPlugins.length >= 40) return showToast('Maksimal 40 plugin kustom.');
+      appSettings.customPlugins.push({ name: name.slice(0, 40), command: cmd, description: desc.slice(0, 140), template: tpl, sourceType: 'custom', fileName: '', enabled: true, activeInChat: false });
       saveAppSettings(); renderPluginList();
-      byId('plgName').value = ''; byId('plgCmd').value = ''; byId('plgTpl').value = '';
+      byId('plgName').value = ''; byId('plgCmd').value = ''; if (byId('plgDesc')) byId('plgDesc').value = ''; byId('plgTpl').value = '';
       showToast(`Plugin /${cmd} ditambahkan`);
     }
 
@@ -3473,13 +5124,13 @@
     /* ---------- PWA / install ---------- */
     let deferredInstall = null;
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; updateInstallHint(); });
-    window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallHint(); showToast('Nano AI terpasang'); });
+    window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallHint(); showToast('NanoAi terpasang'); });
     function updateInstallHint() {
       const el = byId('installHint'); if (!el) return;
       const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
       const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
       let t;
-      if (standalone) t = 'Nano AI sudah berjalan sebagai aplikasi.';
+      if (standalone) t = 'NanoAi sudah berjalan sebagai aplikasi.';
       else if (deferredInstall) t = 'Siap dipasang. Klik tombol Install di atas.';
       else if (location.protocol === 'file:') t = 'Install butuh file di-host lewat HTTPS (mis. GitHub Pages) dan tidak bisa dari file lokal.';
       else if (ios) t = 'Di iPhone/iPad: Safari, tombol Share, lalu "Add to Home Screen".';
@@ -3503,10 +5154,13 @@
       area.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) ov.classList.remove('show'); });
       area.addEventListener('drop', (e) => {
         if (!hasFiles(e)) return; e.preventDefault(); depth = 0; ov.classList.remove('show');
-        const files = e.dataTransfer.files; if (!files || !files.length) return;
-        if (files.length > 1) showToast('Cuma 1 file yang diproses, sisanya diabaikan.');
-        const f = files[0];
-        if (f.type.startsWith('image/')) readImageFile(f); else readDocumentFile(f);
+        const files = Array.from(e.dataTransfer.files || []); if (!files.length) return;
+        (async () => {
+          for (const f of files) {
+            if (f.type && f.type.startsWith('image/')) readImageFile(f);
+            else await readDocumentFile(f);
+          }
+        })();
       });
       window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
       window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
@@ -3528,20 +5182,174 @@
       rate.value = appSettings.ttsRate; rv.textContent = appSettings.ttsRate.toFixed(1) + 'x';
       vs.addEventListener('change', () => { appSettings.ttsVoice = vs.value; saveAppSettings(); });
       rate.addEventListener('input', () => { appSettings.ttsRate = Number(rate.value); rv.textContent = Number(rate.value).toFixed(1) + 'x'; saveAppSettings(); });
-      byId('setTtsTest').addEventListener('click', () => toggleSpeech('Halo, ini suara Nano AI. Gimana, udah enak didengar?', null));
+      byId('setTtsTest').addEventListener('click', () => toggleSpeech('Halo, ini suara NanoAi. Gimana, udah enak didengar?', null));
       if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoiceSelect);
+
+      document.querySelectorAll('[data-set-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = byId(btn.dataset.setJump);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      const ctxSel = byId('setContextMsgs');
+      if (ctxSel) {
+        ctxSel.value = String(appSettings.maxContextMessages || 0);
+        ctxSel.addEventListener('change', () => { appSettings.maxContextMessages = Number(ctxSel.value) || 0; saveAppSettings(); });
+      }
+      const cp = byId('setCustomPrompt');
+      if (cp) {
+        cp.value = appSettings.customSystemPrompt || '';
+        cp.addEventListener('input', () => { appSettings.customSystemPrompt = cp.value; saveAppSettings(); });
+      }
+      const kf = byId('setKeepFileCtx');
+      if (kf) {
+        kf.checked = appSettings.keepFileContext !== false;
+        kf.addEventListener('change', () => { appSettings.keepFileContext = kf.checked; saveAppSettings(); });
+      }
+
+      const fsSel = byId('setFontSize');
+      const applyFont = () => document.documentElement.style.setProperty('--chat-font-size', `${Number(appSettings.fontSize) || 14}px`);
+      applyFont();
+      if (fsSel) {
+        fsSel.value = String(appSettings.fontSize || 14);
+        fsSel.addEventListener('change', () => { appSettings.fontSize = Number(fsSel.value) || 14; applyFont(); saveAppSettings(); });
+      }
+      const ets = byId('setEnterToSend');
+      if (ets) {
+        ets.checked = !!appSettings.enterToSend;
+        ets.addEventListener('change', () => { appSettings.enterToSend = ets.checked; saveAppSettings(); });
+      }
+
+      const zone = byId('skillUploadZone'), sInput = byId('skillFileInput');
+      if (zone && sInput) {
+        zone.addEventListener('click', () => sInput.click());
+        zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sInput.click(); } });
+        sInput.addEventListener('change', async e => {
+          const files = Array.from(e.target.files || []);
+          e.target.value = '';
+          for (const f of files) await importSkillFile(f);
+        });
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+        zone.addEventListener('drop', async e => {
+          e.preventDefault(); e.stopPropagation(); zone.classList.remove('dragover');
+          const files = Array.from(e.dataTransfer.files || []);
+          for (const f of files) await importSkillFile(f);
+        });
+      }
 
       const box = byId('pluginList');
       box.addEventListener('change', (e) => {
-        const b = e.target.closest('[data-plg]'), c = e.target.closest('[data-cplg]');
-        if (b) { appSettings.plugins[b.dataset.plg] = b.checked; saveAppSettings(); }
-        else if (c) { const p = appSettings.customPlugins[Number(c.dataset.cplg)]; if (p) { p.enabled = c.checked; saveAppSettings(); } }
+        const b = e.target.closest('[data-plg]');
+        const c = e.target.closest('[data-cplg]');
+        const ch = e.target.closest('[data-cplg-chat]');
+        if (b) { appSettings.plugins[b.dataset.plg] = b.checked; saveAppSettings(); updateChatPluginUI(); }
+        else if (c) { const p = appSettings.customPlugins[Number(c.dataset.cplg)]; if (p) { p.enabled = c.checked; if (!c.checked) p.activeInChat = false; saveAppSettings(); renderPluginList(); } }
+        else if (ch) { const p = appSettings.customPlugins[Number(ch.dataset.cplgChat)]; if (p) { p.activeInChat = ch.checked; if (ch.checked) p.enabled = true; saveAppSettings(); renderPluginList(); } }
       });
       box.addEventListener('click', (e) => {
-        const d = e.target.closest('[data-cplg-del]'); if (!d) return;
-        appSettings.customPlugins.splice(Number(d.dataset.cplgDel), 1); saveAppSettings(); renderPluginList();
+        const v = e.target.closest('[data-cplg-view]');
+        if (v) { openSkillViewModal(Number(v.dataset.cplgView)); return; }
+        const d = e.target.closest('[data-cplg-del]');
+        if (d) { appSettings.customPlugins.splice(Number(d.dataset.cplgDel), 1); saveAppSettings(); renderPluginList(); showToast('Plugin dihapus'); }
       });
       byId('plgAdd').addEventListener('click', addCustomPlugin);
+      byId('plgExportAll')?.addEventListener('click', () => {
+        if (!appSettings.customPlugins.length) return showToast('Belum ada plugin/skill kustom untuk diexport.');
+        downloadBlob(JSON.stringify({ app: 'NanoAI', version: 2, plugins: appSettings.customPlugins }, null, 2), 'NanoAI-plugins.json', 'application/json');
+        showToast(`${appSettings.customPlugins.length} plugin diexport.`);
+      });
+
+      const closeSkillView = () => byId('skillViewModal')?.classList.remove('open');
+      byId('closeSkillViewModal')?.addEventListener('click', closeSkillView);
+      byId('skillViewCloseBtn')?.addEventListener('click', closeSkillView);
+      byId('skillViewModal')?.addEventListener('click', e => { if (e.target.id === 'skillViewModal') closeSkillView(); });
+
+      byId('deleteAllChatsBtn')?.addEventListener('click', () => {
+        if (!confirm('Hapus SEMUA riwayat chat? Pastikan kamu sudah backup dulu.')) return;
+        state.chats = [];
+        createNewChat(false);
+        updateBackupInfo();
+        showToast('Semua chat dihapus.');
+      });
+      byId('resetSettingsBtn')?.addEventListener('click', () => {
+        if (!confirm('Reset semua pengaturan tampilan & AI ke default? (Plugin & chat tetap aman)')) return;
+        appSettings.temperature = 0.7;
+        appSettings.maxTokens = 0;
+        appSettings.maxContextMessages = 0;
+        appSettings.customSystemPrompt = '';
+        appSettings.keepFileContext = true;
+        appSettings.fontSize = 14;
+        appSettings.enterToSend = false;
+        appSettings.autoFallback = true;
+        saveAppSettings();
+        applyFont();
+        showToast('Pengaturan direset. Muat ulang jika perlu.');
+        closeAboutModal();
+      });
+
+      byId('sidebarSearch')?.addEventListener('input', e => {
+        state.searchQuery = e.target.value || '';
+        renderSidebar();
+      });
+
+      byId('pluginMenuBtn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        const pop = byId('pluginPopover');
+        if (pop.classList.contains('open')) closePluginPopover();
+        else openPluginPopover('');
+      });
+      byId('pluginPopover')?.addEventListener('click', e => {
+        if (e.target.closest('#popoverManagePluginsBtn')) {
+          closePluginPopover();
+          openAboutModal();
+          setTimeout(() => byId('secPlugin')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+          return;
+        }
+        const tog = e.target.closest('[data-pop-toggle]');
+        if (tog) {
+          const p = appSettings.customPlugins[Number(tog.dataset.popToggle)];
+          if (p) {
+            p.activeInChat = !p.activeInChat;
+            saveAppSettings();
+            renderPluginList();
+            showToast(p.activeInChat ? `Skill "${p.name}" aktif di chat` : `Skill "${p.name}" dinonaktifkan`);
+          }
+          return;
+        }
+        const ins = e.target.closest('[data-pop-insert]');
+        if (ins) {
+          const cmd = ins.dataset.popInsert;
+          chatInputEl.value = cmd + chatInputEl.value.replace(/^\/[a-z0-9_-]*\s*/i, '');
+          autoResizeTextarea();
+          closePluginPopover();
+          chatInputEl.focus();
+        }
+      });
+      byId('activeSkillsBar')?.addEventListener('click', e => {
+        const off = e.target.closest('[data-pill-off]');
+        if (!off) return;
+        const p = appSettings.customPlugins[Number(off.dataset.pillOff)];
+        if (p) {
+          p.activeInChat = false;
+          saveAppSettings();
+          renderPluginList();
+          showToast(`Skill "${p.name}" dinonaktifkan`);
+        }
+      });
+      document.addEventListener('click', e => {
+        const pop = byId('pluginPopover'), btn = byId('pluginMenuBtn');
+        if (pop && pop.classList.contains('open') && !pop.contains(e.target) && !btn?.contains(e.target)) {
+          closePluginPopover();
+        }
+      });
+      chatInputEl.addEventListener('input', () => {
+        const val = chatInputEl.value;
+        const m = val.match(/^\/([a-z0-9_-]*)$/i);
+        if (m) openPluginPopover(m[1]);
+        else if (byId('pluginPopover')?.classList.contains('open') && !val.startsWith('/')) closePluginPopover();
+      });
 
       byId('backupNowBtn').addEventListener('click', exportAllChats);
       byId('restoreBtn').addEventListener('click', () => byId('restoreFile').click());
@@ -3566,7 +5374,628 @@
       updateTokenIndicator();
       setTimeout(maybeShowBackupBanner, 2500);
       if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+      initNanoV22();
+      (function wireArtExpand(){
+        const p = document.getElementById('artifactsPanel');
+        const eb = document.getElementById('artExpandBtn');
+        const cb = document.getElementById('artCloseBtn');
+        if (eb && p) eb.addEventListener('click', () => {
+          const exp = p.classList.toggle('expanded');
+          eb.textContent = exp ? '⤡' : '⤢';
+        });
+        if (cb && p) cb.addEventListener('click', () => {
+          p.classList.remove('expanded');
+          if (eb) eb.textContent = '⤢';
+        });
+      })();
     }
+
+    /* ========================================================================
+       V2.2 ENGINE: AGENT TOOLS, THINKING, ARTIFACTS, PROJECTS, BRANCH, COMPACT
+       ======================================================================== */
+    const STORAGE_KEY_PROJECTS = 'nano_ai_projects_v1';
+    const TOOL_LABELS = {
+      get_current_time: 'Waktu',
+      calculate: 'Kalkulator',
+      search_wikipedia: 'Wikipedia',
+      get_weather: 'Cuaca',
+      fetch_webpage: 'Baca URL'
+    };
+
+    async function executeAgentTool(name, args = {}, signal) {
+      if (name === 'get_current_time') {
+        let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) {}
+        return `${new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'long' })}${tz ? ` (${tz})` : ''}`;
+      }
+      if (name === 'calculate') {
+        return PLUGIN_RUNNERS.hitung(String(args.expression || ''));
+      }
+      if (name === 'search_wikipedia') {
+        return PLUGIN_RUNNERS.wiki(String(args.query || ''), signal);
+      }
+      if (name === 'get_weather') {
+        return PLUGIN_RUNNERS.cuaca(String(args.city || ''), signal);
+      }
+      if (name === 'fetch_webpage') {
+        const rawUrl = String(args.url || '').trim();
+        if (!/^https?:\/\//i.test(rawUrl)) throw new Error('URL harus diawali http:// atau https://');
+        const r = await fetch(`https://r.jina.ai/${rawUrl}`, { signal });
+        if (!r.ok) throw new Error(`Gagal membuka URL (${r.status})`);
+        const txt = await r.text();
+        return txt.slice(0, 9000);
+      }
+      throw new Error(`Tool tidak dikenal: ${name}`);
+    }
+
+    function renderAiExtrasHtml(msg) {
+      let out = '';
+      if (Array.isArray(msg.toolsUsed) && msg.toolsUsed.length) {
+        const uniq = [...new Set(msg.toolsUsed)];
+        out += '<div class="tool-status-list">' + uniq.map(t => `<span class="tool-status-chip">⚙ ${escapeHtml(TOOL_LABELS[t] || t)}</span>`).join('') + '</div>';
+      }
+      if (msg.thinking && String(msg.thinking).trim()) {
+        out += `<details class="thinking-box"><summary><span class="think-done-icon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span><span>Proses berpikir</span></summary><div class="thinking-body">${escapeHtml(msg.thinking)}</div></details>`;
+      }
+      return out;
+    }
+
+    
+    function renderContinueBarHtml(msg, msgIdx) {
+      if (!msg || msg.role !== 'ai' || msg.streaming || !msg.truncated) return '';
+      const reasonMap = {
+        length: 'Respons terpotong karena batas token.',
+        unclosed_code: 'Respons berhenti di tengah blok kode.',
+        stopped: 'Respons dihentikan sebelum selesai.',
+        error: `Koneksi terputus${msg.truncateError ? ` (${escapeHtml(msg.truncateError)})` : ''}.`
+      };
+      const label = reasonMap[msg.truncateReason] || 'Respons terpotong sebelum selesai.';
+      return `
+        <div class="continue-bar">
+          <span class="continue-bar-info"><span class="continue-bar-dot" aria-hidden="true"></span><span>${label}</span></span>
+          <button type="button" class="continue-btn" data-continue-msg="${msgIdx}">Lanjutkan ↻</button>
+        </div>
+      `;
+    }
+
+    async function continueAiMessage(msgIdx) {
+      const chat = getActiveChat();
+      if (!chat || state.isGenerating) return;
+      const msg = chat.messages[msgIdx];
+      if (!msg || msg.role !== 'ai') return;
+
+      const baseContent = String(msg.content || '');
+      const hasOpenFence = ((baseContent.match(/```/g) || []).length % 2 === 1);
+      const contInstruction = hasOpenFence
+        ? 'Lanjutkan jawaban tepat dari karakter terakhir di atas tanpa mengulang teks atau membuka ulang backtick ``` kode. Langsung lanjutkan isi kode/teksnya lalu tutup blok kode dengan ``` bila selesai.'
+        : 'Lanjutkan jawaban tepat dari kata terakhir di atas tanpa mengulang bagian yang sudah ditulis sebelumnya.';
+
+      // Build history up to the truncated message
+      const historySlice = chat.messages.slice(0, msgIdx + 1)
+        .filter(m => (m.role === 'user' || m.role === 'ai') && typeof m.content === 'string')
+        .map(m => ({
+          role: m.role === 'ai' ? 'assistant' : 'user',
+          content: (m.role === 'user' && appSettings.keepFileContext !== false && m.fileContext)
+            ? `[LAMPIRAN FILE PADA PESAN INI]\n${m.fileContext}\n\n${m.content}`
+            : m.content
+        }));
+      const messages = [
+        { role: 'system', content: getPersonaSystemPrompt(state.selectedModel) },
+        ...historySlice,
+        { role: 'user', content: contInstruction }
+      ];
+
+      state.isGenerating = true;
+      updateInputControls();
+      msg.streaming = true;
+      msg.truncated = false;
+      delete msg.truncateError;
+      renderMessages();
+
+      const abortController = new AbortController();
+      state.abortController = abortController;
+      const primaryModel = GROQ_MODELS[state.selectedGroqModel]?.id || GROQ_MODEL_TEXT;
+      let appended = '', finishReason = null, usage = null;
+      let rafId = null, lastPaint = 0;
+
+      const paint = (force = false) => {
+        const now = performance.now();
+        if (!force && now - lastPaint < 55) {
+          if (!rafId) rafId = requestAnimationFrame(() => { rafId = null; paint(true); });
+          return;
+        }
+        lastPaint = now;
+        msg.content = baseContent + appended;
+        const rows = document.querySelectorAll('.message-row.ai');
+        const row = rows[rows.length - 1];
+        const bubble = row?.querySelector('.bubble');
+        if (bubble) {
+          bubble.innerHTML = renderAiExtrasHtml(msg) + parseMarkdown(msg.content, true);
+        }
+        if (isNearBottom(160)) scrollToBottom();
+      };
+
+      try {
+        const body = Object.assign(
+          { model: primaryModel, messages, stream: true, stream_options: { include_usage: true }, temperature: appSettings.temperature },
+          appSettings.maxTokens ? { max_completion_tokens: appSettings.maxTokens } : {}
+        );
+        let resp = await fetch(GROQ_ENDPOINT, {
+          method: 'POST',
+          headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+          signal: abortController.signal
+        });
+        if (!resp.ok && resp.status === 400) {
+          delete body.stream_options;
+          resp = await fetch(GROQ_ENDPOINT, {
+            method: 'POST',
+            headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: abortController.signal
+          });
+        }
+        if (!resp.ok) {
+          let detail = '';
+          try { const d = await resp.json(); detail = d.error?.message || ''; } catch (_) {}
+          throw new Error(friendlyGroqError(resp.status, detail));
+        }
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        const consumeLine = (rawLine) => {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) return;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') return;
+          try {
+            const pkt = JSON.parse(payload);
+            const pktU = pkt.usage || pkt.x_groq?.usage;
+            if (pktU && typeof pktU.total_tokens === 'number') usage = pktU;
+            const fr = pkt.choices?.[0]?.finish_reason;
+            if (fr) finishReason = fr;
+            const tok = pkt.choices?.[0]?.delta?.content;
+            if (typeof tok === 'string' && tok) {
+              appended += tok;
+              paint(false);
+            }
+          } catch (_) {}
+        };
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n'); buffer = lines.pop() || '';
+          for (const l of lines) consumeLine(l);
+        }
+        buffer += decoder.decode();
+        for (const l of buffer.split('\n')) consumeLine(l);
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+
+        msg.content = baseContent + appended;
+        const fenceCount = (msg.content.match(/```/g) || []).length;
+        if (finishReason === 'length') {
+          msg.truncated = true; msg.truncateReason = 'length';
+        } else if (fenceCount % 2 === 1) {
+          msg.truncated = true; msg.truncateReason = 'unclosed_code';
+        } else {
+          msg.truncated = false; delete msg.truncateReason;
+        }
+        if (usage) {
+          chat.lastUsage = {
+            prompt_tokens: Number(usage.prompt_tokens) || 0,
+            completion_tokens: Number(usage.completion_tokens) || 0,
+            total_tokens: Number(usage.total_tokens) || 0,
+            model: primaryModel,
+            measuredAt: Date.now(),
+            msgCount: chat.messages.length
+          };
+        }
+        showToast('Pesan dilanjutkan');
+      } catch (err) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        msg.content = baseContent + appended;
+        msg.truncated = true;
+        if (err.name === 'AbortError') {
+          msg.truncateReason = 'stopped';
+        } else {
+          msg.truncateReason = 'error';
+          msg.truncateError = err.message;
+          showToast('Gagal melanjutkan — coba lagi');
+        }
+      } finally {
+        msg.streaming = false;
+        state.isGenerating = false;
+        state.abortController = null;
+        updateInputControls();
+        saveToStorage();
+        renderMessages();
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-continue-msg]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-continue-msg'));
+      if (Number.isInteger(idx) && idx >= 0) continueAiMessage(idx);
+    });
+
+    function getArtifactIconSvg(lang) {
+      const l = String(lang || '').toLowerCase();
+      if (l === 'html' || l === 'htm') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+      }
+      if (l === 'svg') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>';
+      }
+      if (l === 'css' || l === 'scss' || l === 'less') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>';
+      }
+      if (l === 'md' || l === 'markdown' || l === 'txt' || l === 'text') {
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+      }
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>';
+    }
+    function extractArtifactsFromContent(content) {
+      const src = String(content || '');
+      const list = [];
+      const rx = /```([\w+#.-]*)[ \t]*\n([\s\S]*?)```/g;
+      let m, i = 0;
+      while ((m = rx.exec(src))) {
+        const lang = (m[1] || 'text').toLowerCase();
+        const code = m[2].replace(/^\n|\n$/g, '');
+        const lines = code.split('\n').length;
+        const isVisual = ['html', 'htm', 'svg'].includes(lang) || /<!doctype html|<html|<svg/i.test(code);
+        if (isVisual || lines >= 10) {
+          let title = lang.toUpperCase();
+          const titleM = code.match(/<title>([^<]{1,40})<\/title>/i);
+          if (titleM) title = titleM[1].trim();
+          else if (lang === 'html' || lang === 'htm') title = 'index.html';
+          else if (lang === 'svg') title = 'graphic.svg';
+          else if (lang === 'css') title = 'styles.css';
+          else if (lang === 'js' || lang === 'javascript') title = 'script.js';
+          else if (lang === 'py' || lang === 'python') title = 'script.py';
+          else if (lang === 'json') title = 'data.json';
+          else if (lang === 'md' || lang === 'markdown') title = 'document.md';
+          list.push({ index: i++, lang, code, lines, title, isVisual });
+        }
+      }
+      return list;
+    }
+
+    function renderArtifactCardsHtml(msg, msgIdx) {
+      const arts = extractArtifactsFromContent(msg.content);
+      if (!arts.length) return '';
+      return arts.map(a => `
+        <div class="artifact-card" data-open-art="${msgIdx}:${a.index}">
+          <div class="artifact-card-left">
+            <span class="art-icon-badge" aria-hidden="true">${getArtifactIconSvg(a.lang)}</span>
+            <div class="artifact-card-info">
+              <strong>${escapeHtml(a.title)}</strong>
+              <small>${escapeHtml(a.lang.toUpperCase())} · ${a.lines} baris · Klik untuk buka di Artifacts Panel</small>
+            </div>
+          </div>
+          <span class="artifact-card-btn">Buka</span>
+        </div>`).join('');
+    }
+
+    function collectChatArtifacts() {
+      const chat = getActiveChat();
+      if (!chat) return [];
+      const map = new Map();
+      (chat.messages || []).forEach((m, mIdx) => {
+        if (m.role !== 'ai') return;
+        extractArtifactsFromContent(m.content).forEach(a => {
+          const key = a.title.toLowerCase();
+          if (!map.has(key)) map.set(key, []);
+          map.get(key).push({ ...a, msgIdx: mIdx });
+        });
+      });
+      return map;
+    }
+
+    function openArtifact(msgIdx, artIdx) {
+      const chat = getActiveChat();
+      const msg = chat?.messages?.[msgIdx];
+      if (!msg) return;
+      const arts = extractArtifactsFromContent(msg.content);
+      const target = arts[artIdx] || arts[0];
+      if (!target) return;
+
+      const map = collectChatArtifacts();
+      const key = target.title.toLowerCase();
+      const versions = map.get(key) || [{ ...target, msgIdx }];
+      const vIdx = Math.max(0, versions.findIndex(v => v.msgIdx === msgIdx && v.index === target.index));
+
+      state.artifacts = versions;
+      state.currentArtifactKey = key;
+      state.currentArtifactVersion = vIdx;
+      state.artifactTab = (target.isVisual || ['css','js','javascript','md','markdown'].includes(target.lang)) ? 'preview' : 'code';
+
+      const sel = byId('artVersionSelect');
+      if (sel) {
+        sel.innerHTML = versions.map((_, i) => `<option value="${i}">v${i + 1}${i === versions.length - 1 ? ' (terbaru)' : ''}</option>`).join('');
+        sel.value = String(vIdx);
+      }
+      renderArtifactPanel();
+      byId('artifactsPanel')?.classList.add('open');
+    }
+
+    function renderArtifactPanel() {
+      const art = state.artifacts[state.currentArtifactVersion];
+      if (!art) return;
+      byId('artTitle').textContent = art.title;
+        const pIcon = byId('artPanelIcon'); if (pIcon) pIcon.innerHTML = getArtifactIconSvg(art.lang);
+      byId('artSub').textContent = `${art.lang.toUpperCase()} · ${art.lines} baris · v${state.currentArtifactVersion + 1}/${state.artifacts.length}`;
+
+      const frame = byId('artFrame');
+      const md = byId('artMarkdown');
+      const code = byId('artCode');
+      const isPreview = state.artifactTab === 'preview';
+      byId('artTabPreview').classList.toggle('active', isPreview);
+      byId('artTabCode').classList.toggle('active', !isPreview);
+
+      frame.classList.add('artifacts-hidden');
+      md.classList.add('artifacts-hidden');
+      code.classList.add('artifacts-hidden');
+
+      if (isPreview) {
+        if (art.lang === 'md' || art.lang === 'markdown') {
+          md.innerHTML = parseMarkdown(art.code);
+          md.classList.remove('artifacts-hidden');
+        } else if (art.lang === 'svg') {
+          frame.srcdoc = `<!doctype html><html><body style="margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;background:#111;">${art.code}</body></html>`;
+          frame.classList.remove('artifacts-hidden');
+        } else if (['html','htm','css','js','javascript'].includes(art.lang)) {
+          frame.srcdoc = buildPreviewDocument(art.code, art.lang === 'htm' ? 'html' : art.lang);
+          frame.classList.remove('artifacts-hidden');
+        } else {
+          code.querySelector('code').innerHTML = highlightCode(art.code, art.lang);
+          code.classList.remove('artifacts-hidden');
+        }
+      } else {
+        code.querySelector('code').innerHTML = highlightCode(art.code, art.lang);
+        code.classList.remove('artifacts-hidden');
+      }
+    }
+
+    function maybeAutoOpenArtifact(aiMsg) {
+      const chat = getActiveChat();
+      if (!chat) return;
+      const idx = chat.messages.indexOf(aiMsg);
+      if (idx === -1) return;
+      const arts = extractArtifactsFromContent(aiMsg.content);
+      const visual = arts.find(a => a.isVisual);
+      if (visual && window.innerWidth > 900) openArtifact(idx, visual.index);
+    }
+
+    function branchChatFromIndex(msgIdx) {
+      const chat = getActiveChat();
+      if (!chat || !chat.messages[msgIdx]) return;
+      const sliced = chat.messages.slice(0, msgIdx + 1).map(m => ({ ...m }));
+      const newChat = {
+        id: generateId(),
+        title: (`Branch · ${chat.title}`).slice(0, 40),
+        messages: sliced,
+        projectId: chat.projectId || null,
+        isPinned: false,
+        titleGenerated: true,
+        updatedAt: Date.now()
+      };
+      state.chats.unshift(newChat);
+      state.activeChatId = newChat.id;
+      saveToStorage();
+      renderSidebar();
+      renderMessages();
+      showToast('Obrolan dicabangkan ke chat baru');
+    }
+
+    async function maybeAutoCompactContext(chat, force = false) {
+      if (!chat || !Array.isArray(chat.messages) || chat.messages.length < 8) {
+        if (force) showToast('Obrolan masih pendek, belum perlu dipadatkan.');
+        return;
+      }
+      let total = 0;
+      chat.messages.forEach(m => { if (typeof m.content === 'string') total += estimateTokens(m.content); });
+      if (!force && total < GROQ_CONTEXT_LIMIT * 0.72) return;
+      const keepTail = 6;
+      const older = chat.messages.slice(0, -keepTail);
+      if (older.length < 2) return;
+      if (force) showToast('Memadatkan konteks percakapan...');
+      try {
+        const transcript = older.map(m => `${m.role === 'user' ? 'User' : 'AI'}: ${String(m.content || '').slice(0, 800)}`).join('\n');
+        const resp = await fetch(GROQ_ENDPOINT, {
+          method: 'POST',
+          headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: GROQ_MODELS.fast.id,
+            stream: false,
+            temperature: 0.2,
+            max_tokens: 500,
+            messages: [
+              { role: 'system', content: 'Ringkas riwayat percakapan berikut secara padat (maks 180 kata) dengan mempertahankan fakta penting, keputusan, nama variabel/file, dan konteks yang masih dibutuhkan.' },
+              { role: 'user', content: transcript }
+            ]
+          })
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const data = await resp.json();
+        const summary = String(data.choices?.[0]?.message?.content || '').trim();
+        if (!summary) return;
+        const tail = chat.messages.slice(-keepTail);
+        chat.messages = [
+          { id: 'msg_cmp_' + Date.now(), role: 'user', content: `[RINGKASAN KONTEKS SEBELUMNYA]\n${summary}`, timestamp: getCurrentTime() },
+          ...tail
+        ];
+        chat.updatedAt = Date.now();
+        saveToStorage();
+        renderMessages();
+        showToast('Konteks dipadatkan — token lebih hemat!');
+      } catch (err) {
+        if (force) showToast('Gagal memadatkan konteks: ' + err.message);
+      }
+    }
+
+    /* ---------- Projects (Ruang Kerja) ---------- */
+    function loadProjects() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY_PROJECTS) || '[]');
+        state.projects = Array.isArray(raw) ? raw : [];
+      } catch (_) { state.projects = []; }
+    }
+    function saveProjects() {
+      try { localStorage.setItem(STORAGE_KEY_PROJECTS, JSON.stringify(state.projects)); }
+      catch (_) { showToast('Penyimpanan penuh: kurangi ukuran file referensi project.'); }
+    }
+    function renderProjects() {
+      const box = byId('projectsList'); if (!box) return;
+      const allBtn = `<div class="project-item ${!state.activeProjectId ? 'active' : ''}" data-proj-id=""><span class="project-item-name">Semua Chat</span></div>`;
+      const items = state.projects.map(pr => `
+        <div class="project-item ${state.activeProjectId === pr.id ? 'active' : ''}" data-proj-id="${escapeHtml(pr.id)}">
+          <span class="project-item-name">${escapeHtml(pr.name)}</span>
+          <button type="button" class="project-edit-btn" data-proj-edit="${escapeHtml(pr.id)}" title="Edit project">✎</button>
+        </div>`).join('');
+      box.innerHTML = allBtn + items;
+
+      const banner = byId('projectActiveBanner');
+      const cur = state.projects.find(pr => pr.id === state.activeProjectId);
+      if (banner) {
+        banner.hidden = !cur;
+        if (cur) banner.innerHTML = `<span>Project: <strong>${escapeHtml(cur.name)}</strong>${cur.files?.length ? ` · ${cur.files.length} file` : ''}</span><button type="button" class="plugin-mini-btn" data-proj-edit="${escapeHtml(cur.id)}">Atur</button>`;
+      }
+    }
+    function openProjectModal(projectId = null) {
+      state.editingProjectId = projectId;
+      const proj = projectId ? state.projects.find(pr => pr.id === projectId) : null;
+      byId('projectModalTitle').textContent = proj ? 'Edit Project' : 'Project Baru';
+      byId('projName').value = proj?.name || '';
+      byId('projInstr').value = proj?.instructions || '';
+      state.editingProjectFiles = proj?.files ? proj.files.map(f => ({ ...f })) : [];
+      byId('projDeleteBtn').style.display = proj ? 'inline-block' : 'none';
+      renderProjectModalFiles();
+      byId('projectModal').classList.add('open');
+    }
+    function renderProjectModalFiles() {
+      const box = byId('projFilesList'); if (!box) return;
+      if (!state.editingProjectFiles.length) { box.textContent = 'Belum ada file referensi.'; return; }
+      box.innerHTML = state.editingProjectFiles.map((f, i) => `
+        <div class="settings-info-row" style="margin-top:5px;padding:7px 9px;">
+          <div style="min-width:0;flex:1;"><strong>${escapeHtml(f.name)}</strong><small>${Math.round((f.text?.length || 0) / 100) / 10} rb karakter</small></div>
+          <button type="button" class="plugin-mini-btn" data-pfile-del="${i}">Hapus</button>
+        </div>`).join('');
+    }
+
+    function initNanoV22() {
+      loadProjects();
+      renderProjects();
+
+      const rSel = byId('setReasoning');
+      if (rSel) { rSel.value = appSettings.reasoningEffort || 'low'; rSel.addEventListener('change', () => { appSettings.reasoningEffort = rSel.value; saveAppSettings(); }); }
+      const at = byId('setAutoTools');
+      if (at) { at.checked = appSettings.autoTools !== false; at.addEventListener('change', () => { appSettings.autoTools = at.checked; saveAppSettings(); }); }
+      const ac = byId('setAutoCompact');
+      if (ac) { ac.checked = appSettings.autoCompact !== false; ac.addEventListener('change', () => { appSettings.autoCompact = ac.checked; saveAppSettings(); }); }
+      const aa = byId('setAutoArtifacts');
+      if (aa) { aa.checked = appSettings.autoArtifacts !== false; aa.addEventListener('change', () => { appSettings.autoArtifacts = aa.checked; saveAppSettings(); }); }
+
+      // Artifacts panel events
+      byId('artCloseBtn')?.addEventListener('click', () => byId('artifactsPanel').classList.remove('open'));
+      byId('artTabPreview')?.addEventListener('click', () => { state.artifactTab = 'preview'; renderArtifactPanel(); });
+      byId('artTabCode')?.addEventListener('click', () => { state.artifactTab = 'code'; renderArtifactPanel(); });
+      byId('artVersionSelect')?.addEventListener('change', e => { state.currentArtifactVersion = Number(e.target.value) || 0; renderArtifactPanel(); });
+      byId('artCopyBtn')?.addEventListener('click', () => { const a = state.artifacts[state.currentArtifactVersion]; if (a) copyToClipboard(a.code); });
+      byId('artDlBtn')?.addEventListener('click', () => { const a = state.artifacts[state.currentArtifactVersion]; if (a) downloadCode(a.code, a.lang); });
+
+      // Artifact cards & Branch button inside messages
+      messagesInnerEl.addEventListener('click', e => {
+        const artCard = e.target.closest('[data-open-art]');
+        if (artCard) {
+          const [mi, ai] = artCard.dataset.openArt.split(':').map(Number);
+          openArtifact(mi, ai); return;
+        }
+        const br = e.target.closest('[data-branch-idx]');
+        if (br) { branchChatFromIndex(Number(br.dataset.branchIdx)); return; }
+      });
+
+      // Manual compact button
+      byId('tokenIndicator')?.addEventListener('click', e => {
+        if (e.target.closest('#compactCtxBtn')) maybeAutoCompactContext(getActiveChat(), true);
+      });
+
+      // Projects events
+      byId('addProjectBtn')?.addEventListener('click', () => openProjectModal(null));
+      byId('projectsList')?.addEventListener('click', e => {
+        const ed = e.target.closest('[data-proj-edit]');
+        if (ed) { e.stopPropagation(); openProjectModal(ed.dataset.projEdit); return; }
+        const item = e.target.closest('[data-proj-id]');
+        if (!item) return;
+        state.activeProjectId = item.dataset.projId || null;
+        renderProjects();
+        renderSidebar();
+      });
+      byId('projectActiveBanner')?.addEventListener('click', e => {
+        const ed = e.target.closest('[data-proj-edit]');
+        if (ed) openProjectModal(ed.dataset.projEdit);
+      });
+      const closeProj = () => byId('projectModal').classList.remove('open');
+      byId('closeProjectModal')?.addEventListener('click', closeProj);
+      byId('projCancelBtn')?.addEventListener('click', closeProj);
+      byId('projectModal')?.addEventListener('click', e => { if (e.target.id === 'projectModal') closeProj(); });
+      byId('projAddFileBtn')?.addEventListener('click', () => byId('projFileInput').click());
+      byId('projFileInput')?.addEventListener('change', async e => {
+        const files = Array.from(e.target.files || []); e.target.value = '';
+        for (const f of files) {
+          const ext = getFileExt(f.name);
+          try {
+            let text = '';
+            const buf = await f.arrayBuffer();
+            if (ext === 'zip' || isZipBuffer(buf)) text = (await extractZipToText(buf, 12000)).text;
+            else if (ext === 'pdf' && window.pdfjsLib) {
+              pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+              const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+              const pages = [];
+              for (let i = 1; i <= Math.min(pdf.numPages, 15); i++) {
+                const pg = await pdf.getPage(i); const d = await pg.getTextContent();
+                pages.push(d.items.map(it => it.str).join(' '));
+              }
+              text = pages.join('\n\n');
+            } else {
+              text = new TextDecoder('utf-8', { fatal: false }).decode(buf);
+            }
+            state.editingProjectFiles.push({ name: f.name, text: text.slice(0, 12000) });
+          } catch (_) { showToast(`Gagal membaca ${f.name}`); }
+        }
+        renderProjectModalFiles();
+      });
+      byId('projFilesList')?.addEventListener('click', e => {
+        const del = e.target.closest('[data-pfile-del]');
+        if (!del) return;
+        state.editingProjectFiles.splice(Number(del.dataset.pfileDel), 1);
+        renderProjectModalFiles();
+      });
+      byId('projSaveBtn')?.addEventListener('click', () => {
+        const name = byId('projName').value.trim();
+        if (!name) return showToast('Nama project wajib diisi.');
+        const instr = byId('projInstr').value.trim();
+        if (state.editingProjectId) {
+          const pr = state.projects.find(x => x.id === state.editingProjectId);
+          if (pr) { pr.name = name; pr.instructions = instr; pr.files = state.editingProjectFiles; }
+        } else {
+          const id = 'proj_' + Date.now();
+          state.projects.push({ id, name, instructions: instr, files: state.editingProjectFiles });
+          state.activeProjectId = id;
+        }
+        saveProjects(); renderProjects(); renderSidebar(); closeProj();
+        showToast('Project disimpan');
+      });
+      byId('projDeleteBtn')?.addEventListener('click', () => {
+        if (!state.editingProjectId || !confirm('Hapus project ini? Chat tetap ada di Semua Chat.')) return;
+        state.projects = state.projects.filter(x => x.id !== state.editingProjectId);
+        if (state.activeProjectId === state.editingProjectId) state.activeProjectId = null;
+        saveProjects(); renderProjects(); renderSidebar(); closeProj();
+        showToast('Project dihapus');
+      });
+    }
+
 
     window.addEventListener('DOMContentLoaded', initApp);
   </script>
