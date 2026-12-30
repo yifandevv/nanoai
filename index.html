@@ -1,0 +1,3574 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Nano AI — by YifanTzyy • Owner PilxTzy</title>
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & STRICT MONOCHROME (BLACK & WHITE) DESIGN TOKENS
+       ========================================================================== */
+    :root {
+      --bg-base: #000000;
+      --sidebar-bg: #000000;
+      --header-bg: #000000;
+      --border-color: #262626;
+      --border-hover: #52525b;
+      --card-bg: #0a0a0a;
+      --card-hover: #171717;
+      --text-primary: #ffffff;
+      --text-secondary: #a3a3a3;
+      --text-muted: #52525b;
+      --accent-btn: #ffffff;
+      --accent-hover: #d4d4d8;
+      --user-bubble: #ffffff;
+      --user-text: #000000;
+      --ai-bubble: #0a0a0a;
+      --danger: #ef4444;
+      --success: #22c55e;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 4px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'Fira Code', 'JetBrains Mono', ui-monospace, monospace;
+      --transition: all 0.15s ease;
+    }
+
+    /* ==========================================================================
+       RESET & BASE STYLES
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      overflow: hidden;
+      line-height: 1.5;
+      font-size: 14.5px;
+    }
+
+    /* Custom Minimalist Scrollbar */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #333333;
+      border-radius: 99px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #555555;
+    }
+
+    /* ==========================================================================
+       LAYOUT STRUCTURE
+       ========================================================================== */
+    .app-container {
+      display: flex;
+      height: 100vh;
+      width: 100vw;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Mobile Overlay */
+    .sidebar-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 40;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .sidebar-overlay.active {
+      display: block;
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       SIDEBAR
+       ========================================================================== */
+    .sidebar {
+      width: 270px;
+      min-width: 270px;
+      height: 100%;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      transition: margin-left 0.2s ease, transform 0.2s ease;
+    }
+
+    .sidebar.collapsed {
+      margin-left: -270px;
+    }
+
+    .sidebar-header {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      border-radius: var(--radius-sm);
+      background: #171717;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: #ffffff;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: var(--card-hover);
+      color: var(--text-primary);
+      border-color: var(--border-hover);
+    }
+
+    .new-chat-wrap {
+      padding: 12px 16px;
+    }
+
+    .btn-new-chat {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--accent-btn);
+      border: none;
+      color: #000000;
+      font-weight: 700;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-new-chat:hover {
+      background: var(--accent-hover);
+    }
+
+    .history-label {
+      padding: 8px 16px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .chat-history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+      transition: var(--transition);
+    }
+
+    .history-item:hover {
+      background: var(--card-hover);
+      color: var(--text-primary);
+    }
+
+    .history-item.active {
+      background: #121212;
+      border-color: var(--border-hover);
+      color: #fff;
+    }
+
+    .history-item-title {
+      flex: 1;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-right: 6px;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .history-item:hover .history-actions,
+    .history-item.active .history-actions {
+      opacity: 1;
+    }
+
+    .history-action-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .history-action-btn:hover {
+      background: #262626;
+      color: var(--text-primary);
+    }
+
+    .history-action-btn.delete:hover {
+      color: var(--danger);
+    }
+
+    .sidebar-footer {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border-color);
+      background: #000000;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .user-profile-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: #262626;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 11px;
+      color: #fff;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .user-status {
+      font-size: 10.5px;
+      color: var(--success);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--success);
+    }
+
+    .credit-box {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .credit-box span {
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       MAIN CHAT AREA
+       ========================================================================== */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-width: 0;
+      position: relative;
+      background: var(--bg-base);
+    }
+
+    /* Chat Header */
+    .chat-header {
+      height: 60px;
+      padding: 0 20px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .chat-title-display {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      border: 1px solid transparent;
+    }
+
+    .chat-title-display:hover {
+      background: var(--card-hover);
+      border-color: var(--border-color);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Custom Model Selector */
+    .model-selector-wrapper {
+      position: relative;
+    }
+
+    .model-select-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .model-select-btn:hover {
+      border-color: var(--border-hover);
+      background: var(--card-hover);
+    }
+
+    .model-dropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 250px;
+      background: #000000;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.9);
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .model-dropdown.open {
+      display: flex;
+    }
+
+    .model-option {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      transition: var(--transition);
+      border: 1px solid transparent;
+    }
+
+    .model-option:hover {
+      background: var(--card-hover);
+    }
+
+    .model-option.selected {
+      background: #171717;
+      border-color: var(--border-hover);
+    }
+
+    .model-opt-emoji {
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .model-opt-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .model-opt-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .model-opt-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .btn-clear-chat {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 6px 10px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-clear-chat:hover {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+
+    /* ==========================================================================
+       MESSAGES CONTAINER & WELCOME SCREEN
+       ========================================================================== */
+    .messages-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      scroll-behavior: smooth;
+    }
+
+    .messages-inner {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      flex: 1;
+    }
+
+    /* Welcome Screen */
+    .welcome-screen {
+      margin: auto;
+      text-align: center;
+      max-width: 540px;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .welcome-logo {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+      color: #000000;
+      margin-bottom: 16px;
+    }
+
+    .welcome-heading {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+      color: #ffffff;
+    }
+
+    .welcome-sub {
+      color: var(--text-secondary);
+      font-size: 14px;
+      margin-bottom: 24px;
+      max-width: 420px;
+    }
+
+    .suggestions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 20px;
+    }
+
+    .suggestion-chip {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .suggestion-chip:hover {
+      background: var(--card-hover);
+      border-color: var(--border-hover);
+    }
+
+    .chip-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .welcome-credit {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+    }
+
+    .welcome-credit strong {
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       CHAT BUBBLES
+       ========================================================================== */
+    .message-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .message-row.user {
+      justify-content: flex-end;
+    }
+
+    .message-row.ai {
+      justify-content: flex-start;
+    }
+
+    .ai-avatar {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      border-radius: var(--radius-sm);
+      background: #171717;
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .ai-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .bubble-wrapper {
+      display: flex;
+      flex-direction: column;
+      max-width: 78%;
+    }
+
+    .message-row.user .bubble-wrapper {
+      align-items: flex-end;
+    }
+
+    .message-row.ai .bubble-wrapper {
+      align-items: flex-start;
+    }
+
+    .bubble-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .model-badge {
+      background: #1a1a1a;
+      border: 1px solid var(--border-color);
+      color: #d4d4d8;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      line-height: 1.55;
+      word-wrap: break-word;
+      position: relative;
+    }
+
+    .message-row.user .bubble {
+      background: var(--user-bubble);
+      color: var(--user-text);
+      border-bottom-right-radius: 2px;
+    }
+
+    .message-row.ai .bubble {
+      background: var(--ai-bubble);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-bottom-left-radius: 2px;
+    }
+
+    /* Markdown Elements */
+    .bubble strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .bubble em {
+      color: #d4d4d8;
+      font-style: italic;
+    }
+    .bubble code.inline-code {
+      background: #000000;
+      border: 1px solid var(--border-color);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #e4e4e7;
+    }
+    .bubble pre.code-block {
+      background: #000000;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin: 8px 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #f4f4f5;
+    }
+    .bubble ul {
+      margin: 4px 0 4px 18px;
+    }
+    .bubble li {
+      margin-bottom: 3px;
+    }
+    .bubble h1, .bubble h2, .bubble h3 { color:#fff; line-height:1.3; font-weight:700; margin:14px 0 7px; }
+    .bubble h1 { font-size:1.35em; } .bubble h2 { font-size:1.2em; } .bubble h3 { font-size:1.08em; }
+    .bubble p { margin:5px 0; }
+    .bubble del { color:#929292; text-decoration:line-through; }
+    .bubble a { color:#78b7ff; text-decoration:underline; overflow-wrap:anywhere; }
+    .bubble blockquote { border-left:3px solid #f4f4f5; margin:9px 0; padding:5px 0 5px 12px; color:#a1a1aa; font-style:italic; }
+    .bubble hr { border:0; border-top:1px solid #454545; margin:14px 0; }
+    .bubble ol { margin:5px 0 5px 20px; padding-left:2px; }
+    .bubble ul { margin:5px 0 5px 20px; padding-left:2px; }
+    .markdown-table-wrap { max-width:100%; overflow-x:auto; margin:9px 0; }
+    .bubble table { border-collapse:collapse; width:100%; min-width:240px; font-size:12px; }
+    .bubble th, .bubble td { border:1px solid #454545; padding:7px 9px; text-align:left; }
+    .bubble th { background:#242424; color:#fff; font-weight:700; }
+    .bubble pre.code-block { position:relative; padding:34px 12px 12px; white-space:pre; }
+    .bubble pre.code-block code { display:block; white-space:pre; }
+    .code-copy-btn { position:absolute; top:7px; right:7px; padding:4px 8px; border:1px solid #444; border-radius:5px; background:#202020; color:#ddd; font-size:10px; cursor:pointer; }
+    .code-copy-btn:hover { background:#333; color:#fff; }
+
+    /* Bubble Action Toolbar */
+    .bubble-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .message-row:hover .bubble-actions {
+      opacity: 1;
+    }
+
+    .msg-action-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 3px 6px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: var(--transition);
+    }
+
+    .msg-action-btn:hover {
+      background: var(--card-hover);
+      color: #fff;
+      border-color: var(--border-hover);
+    }
+
+    /* Typing Indicator */
+    .typing-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+
+    .typing-dots span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ffffff;
+      animation: typingBounce 1.2s infinite ease-in-out both;
+    }
+
+    .typing-dots span:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dots span:nth-child(2) { animation-delay: -0.16s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0s; }
+
+
+    .attachment-preview { max-width:760px; margin:0 auto 8px; display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+    .attachment-chip { display:flex; align-items:center; gap:8px; padding:6px 9px; background:#111; border:1px solid #333; border-radius:8px; color:#ddd; font-size:11px; max-width:100%; }
+    .attachment-chip img { width:48px; height:48px; object-fit:cover; border-radius:5px; }
+    .attachment-chip .attachment-name { max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .attachment-remove { border:0; background:transparent; color:#aaa; font-size:16px; cursor:pointer; padding:0 3px; }
+    .attach-btn { width:32px; height:34px; min-width:32px; border:1px solid #333; background:#171717; color:#ddd; border-radius:7px; cursor:pointer; font-size:16px; display:flex; align-items:center; justify-content:center; }
+    .attach-btn:hover { background:#292929; color:#fff; }
+
+    .history-item.pinned { background:#171717; border-left:2px solid #eee; }
+    .history-action-btn.pinned { color:#fff; opacity:1; }
+    .header-model-native { background:#111;color:#eee;border:1px solid #333;border-radius:8px;padding:7px 9px;font-size:12px;max-width:150px; }
+    .voice-mode-toggle { display:flex;align-items:center;gap:6px;color:#ccc;font-size:12px;white-space:nowrap; }
+    .voice-mode-toggle input,.setting-toggle input { accent-color:#fff; }
+    .prompt-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+    .prompt-card { text-align:left;background:#141414;border:1px solid #303030;border-radius:10px;padding:12px;color:#eee;cursor:pointer; }
+    .prompt-card strong { display:block;font-size:13px;margin-bottom:7px; }
+    .prompt-card span { display:block;color:#999;font-size:12px;line-height:1.5; }
+    .prompt-card:hover { border-color:#777;background:#1c1c1c; }
+    .enhance-btn { border:1px solid #444;background:#191919;color:#ddd;border-radius:7px;padding:6px 10px;font-size:11px;cursor:pointer;margin-top:7px; }
+    .enhance-btn:disabled { opacity:.5;cursor:wait; }
+    .setting-toggle { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0;color:#ddd;font-size:13px; }
+    .bubble-actions .msg-action-btn { display:inline-flex;align-items:center;gap:5px; }
+    .msg-action-btn svg,.attach-btn svg,.model-option svg { width:14px;height:14px;flex:none; }
+    @media(max-width:768px){ .header-model-native{max-width:116px;padding:6px;font-size:10px}.voice-mode-toggle span{display:none}.header-right{gap:5px}.prompt-grid{grid-template-columns:1fr 1fr;} }
+
+    .input-actions { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+    .live-preview-wrap { margin:6px 0 12px; }
+    .live-preview-btn { border:1px solid #444; background:#1c1c1c; color:#ddd; border-radius:6px; padding:6px 10px; font-size:11px; cursor:pointer; }
+    .live-preview-btn:hover { background:#333; color:#fff; }
+    .preview-modal { position:fixed; inset:0; z-index:300; background:#000; display:none; flex-direction:column; }
+    .preview-modal.open { display:flex; }
+    .preview-toolbar { height:54px; min-height:54px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; border-bottom:1px solid #333; background:#090909; gap:10px; }
+    .preview-toolbar button { background:#202020; color:#eee; border:1px solid #444; border-radius:7px; padding:7px 10px; cursor:pointer; font-size:12px; }
+    .preview-frame { flex:1; width:100%; border:0; background:#fff; }
+    .generated-image { display:block; max-width:100%; width:min(512px,100%); border-radius:10px; margin-top:8px; border:1px solid #333; }
+    .bubble .generated-caption { margin-bottom:6px; color:#ddd; }
+    @media(max-width:600px) {
+      .input-section { padding-left:9px; padding-right:9px; }
+      .input-box-container { gap:5px; padding:7px; }
+      .input-actions { gap:4px; }
+      .attach-btn { width:29px; min-width:29px; height:32px; font-size:14px; }
+      .btn-mic { width:32px!important; min-width:32px!important; height:32px!important; }
+      .btn-send,.btn-stop { width:32px; min-width:32px; height:32px; }
+      .chat-textarea { min-width:0; font-size:13px; }
+    }
+
+    /* ==========================================================================
+       INPUT AREA
+       ========================================================================== */
+    .input-section {
+      padding: 10px 20px 28px;
+      background: var(--bg-base);
+      padding-bottom: max(28px, env(safe-area-inset-bottom));
+    }
+
+    .input-box-container {
+      max-width: 760px;
+      margin: 0 auto;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 8px 12px;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      transition: border-color 0.15s ease;
+    }
+
+    .input-box-container:focus-within {
+      border-color: var(--border-hover);
+    }
+
+    .chat-textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      resize: none;
+      max-height: 140px;
+      min-height: 24px;
+      padding: 4px 0;
+    }
+
+    .chat-textarea::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn-send, .btn-stop {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      border-radius: var(--radius-sm);
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-send {
+      background: var(--accent-btn);
+      color: #000000;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-send:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .btn-stop {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #f87171;
+      display: none;
+    }
+
+    .btn-stop:hover {
+      background: rgba(239, 68, 68, 0.3);
+    }
+
+    .input-hint {
+      max-width: 760px;
+      margin: 6px auto 0;
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       MODALS (ABOUT & RENAME)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #0a0a0a;
+      border: 1px solid var(--border-hover);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 380px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.9);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #ffffff;
+    }
+
+    .about-badge-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 14px 0;
+    }
+
+    .about-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #000000;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+    }
+
+    .about-row-label {
+      color: var(--text-secondary);
+    }
+
+    .about-row-val {
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: #000000;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      color: #fff;
+      font-size: 13.5px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .modal-input:focus {
+      border-color: var(--border-hover);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .btn-modal-secondary {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      background: #171717;
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .btn-modal-primary {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      border: none;
+      color: #000000;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #171717;
+      border: 1px solid var(--border-hover);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ==========================================================================
+       ANIMATIONS & RESPONSIVE
+       ========================================================================== */
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0.4); opacity: 0.3; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    margin-left: 0 !important;
+    transform: translateX(-100%);
+  }
+  .sidebar.mobile-open {
+    transform: translateX(0);
+  }
+  .chat-title-display {
+    max-width: 120px;
+  }
+  .suggestions-grid {
+    grid-template-columns: 1fr;
+  }
+  .bubble-wrapper {
+    max-width: 85%;
+  }
+  .history-actions,
+  .bubble-actions {
+    opacity: 1;
+  }
+
+  /* === FIX LAYOUT MOBILE === */
+  .chat-header { 
+    height: 50px; 
+    padding: 0 12px; 
+  }
+  
+  .messages-container {
+    padding: 16px 12px 20px; /* kurangi padding biar lega */
+  }
+
+  .input-section { 
+    padding: 8px 12px max(100px, env(safe-area-inset-bottom)); 
+    position: sticky; /* biar nempel bawah terus */
+    bottom: 0;
+    background: var(--bg-base);
+    z-index: 10;
+  }
+  
+  .input-box-container { 
+    padding: 6px 10px; 
+  }
+  
+  .chat-textarea { 
+    font-size: 16px; /* biar iOS gak auto-zoom */
+    max-height: 100px;
+  }
+
+  .input-hint {
+    display: none; /* sembunyiin teks hint di HP biar hemat tempat */
+  }
+}
+
+
+    /* FITUR TAMBAHAN: VOICE, MEMORY, TTS, STREAMING */
+    .btn-mic{width:36px;height:36px;min-width:36px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:transparent;color:var(--text-primary);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--transition)}
+    .btn-mic:hover{background:var(--card-hover)}
+    .btn-mic.recording{color:#fff;background:#dc2626;border-color:#dc2626;animation:micPulse 1.15s ease-in-out infinite}
+    @keyframes micPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
+    .memory-indicator{color:var(--text-secondary);font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+    .memory-clear-btn{width:100%;border:1px solid var(--border-color);background:transparent;color:var(--text-secondary);border-radius:var(--radius-sm);padding:7px 9px;text-align:left;font:inherit;font-size:12px;cursor:pointer}
+    .memory-clear-btn:hover{color:#fff;background:var(--card-hover)}
+    .msg-action-btn.speaking{color:#fff;border-color:#52525b}
+    .stream-cursor{display:inline-block;margin-left:2px;animation:streamBlink .8s steps(2,start) infinite;color:currentColor;font-weight:700}
+    @keyframes streamBlink{to{visibility:hidden}}
+    @media(max-width:768px){html,body{height:100%;min-height:100%}.app-container{height:100vh;height:100dvh;min-height:0}.main-area{min-height:0}.input-section{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+
+    /* ==========================================================================
+       DASHBOARD LOADING SCREEN
+       ========================================================================== */
+    .dashboard-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #000;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity .35s ease, visibility .35s ease;
+    }
+    .dashboard-loader.is-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-content {
+      width: min(100%, 360px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .loader-spinner {
+      width: 46px;
+      height: 46px;
+      margin-bottom: 22px;
+      animation: dashboard-spin .85s linear infinite;
+    }
+    .loader-title {
+      color: #fff;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -.35px;
+    }
+    .loader-subtitle {
+      margin-top: 7px;
+      color: #8b8b8b;
+      font-size: 13px;
+    }
+    .loader-visits {
+      width: 100%;
+      display: grid;
+      gap: 10px;
+      margin-top: 27px;
+      text-align: left;
+    }
+    .loader-visit {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      color: #e5e5e5;
+      background: #0a0a0a;
+      border: 1px solid #262626;
+      border-radius: 11px;
+      text-decoration: none;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .loader-visit:active, .loader-visit:hover {
+      background: #111;
+      border-color: #555;
+    }
+    .loader-visit-icon {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 34px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: #171717;
+      border: 1px solid #303030;
+      border-radius: 9px;
+    }
+    .loader-visit-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .loader-visit-copy strong {
+      display: block;
+      color: #f5f5f5;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .loader-visit-copy small { color: #999; font-size: 11.5px; line-height: 1.4; }
+    .loader-visit-label {
+      display: block;
+      margin-bottom: 3px;
+      color: #a3a3a3;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .35px;
+      line-height: 1.3;
+      text-transform: uppercase;
+    }
+    .loader-skip {
+      width: 100%;
+      margin-top: 14px;
+      padding: 12px 16px;
+      border: 1px solid #383838;
+      border-radius: 10px;
+      background: #171717;
+      color: #f5f5f5;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease;
+    }
+    .loader-skip:hover { background: #222; border-color: #666; }
+    .loader-skip:active { transform: scale(.99); }
+    @keyframes dashboard-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      .loader-spinner { animation-duration: 2.5s; }
+      .dashboard-loader { transition: none; }
+    }
+
+  
+    /* Compact header and scrollable settings panel */
+    .header-right-compact { gap:10px; flex-shrink:0; }
+    .header-icon-toggle { width:38px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border-color);border-radius:9px;background:#101010;color:#aaa;cursor:pointer;flex:0 0 auto;transition:.18s ease; }
+    .header-icon-toggle:hover { border-color:#666;color:#fff; }
+    .header-icon-toggle[aria-pressed="true"] { color:#fff;border-color:#888;background:#202020; }
+    .header-icon-toggle .tts-icon-off { display:none; }
+    .header-icon-toggle[aria-pressed="false"] .tts-icon-on { display:none; }
+    .header-icon-toggle[aria-pressed="false"] .tts-icon-off { display:block; }
+    .settings-backdrop { align-items:center;padding:14px; }
+    .settings-card { max-width:540px;max-height:min(88dvh,820px);overflow-y:auto;overscroll-behavior:contain;padding:22px;border-color:#303030;background:linear-gradient(160deg,#111 0%,#080808 75%); }
+    .settings-header { position:sticky;top:-22px;z-index:5;padding:4px 0 14px;background:#101010;border-bottom:1px solid #292929; }
+    .settings-subtitle { margin-top:5px;color:#888;font-size:12px;line-height:1.45; }
+    .settings-section { padding:17px 0;border-bottom:1px solid #242424; }
+    .settings-section:last-of-type { border-bottom:0; }
+    .settings-section-heading { display:flex;align-items:center;gap:11px;margin-bottom:13px; }
+    .settings-section-icon { width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;color:#eee;background:#1b1b1b;border:1px solid #303030;border-radius:10px; }
+    .settings-section-heading h3 { margin:0;color:#f5f5f5;font-size:14px;font-weight:700; }
+    .settings-section-heading p { margin:4px 0 0;color:#888;font-size:11px; }
+    .settings-persona-area .model-selector-wrapper { width:100%; }
+    .settings-persona-area .model-select-btn { width:100%;justify-content:space-between;padding:11px 12px; }
+    .settings-persona-area .model-dropdown { position:static;width:100%;margin-top:8px;box-shadow:none;background:#0b0b0b;border-color:#292929; }
+    .settings-persona-area .model-dropdown.open { display:flex; }
+    .settings-persona-area .model-option { padding:11px; }
+    .settings-info-row { display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 12px;margin-top:8px;background:#121212;border:1px solid #292929;border-radius:10px; }
+    .settings-info-row strong { display:block;color:#eee;font-size:12px; }
+    .settings-info-row small { display:block;margin-top:4px;color:#888;font-size:11px; }
+    .settings-inline-note { color:#999;font-size:10px;text-align:right; }
+    .settings-memory-info { padding:12px;color:#bbb;font-size:12px;background:#121212;border:1px solid #292929;border-radius:10px; }
+    .settings-danger-btn { margin-top:10px;padding:9px 12px;color:#ff8585;background:#211010;border:1px solid #4b2828;border-radius:9px;font-size:12px;cursor:pointer; }
+    .settings-footer { position:sticky;bottom:-22px;padding-top:14px;background:#0a0a0a; }
+    @media (max-width:640px) {
+      .chat-header { height:auto;min-height:58px;padding:9px 10px;gap:8px; }
+      .header-left { gap:7px;flex:1 1 auto;min-width:0; }
+      .chat-title-display { max-width:clamp(62px,22vw,145px);font-size:12px;padding:4px 3px; }
+      .header-right-compact { gap:6px; }
+      .header-icon-toggle { width:34px;height:34px; }
+      .header-model-native { max-width:clamp(105px,31vw,142px);min-width:0;padding:7px 5px;font-size:10px; }
+      .voice-mode-toggle { gap:3px;font-size:10px; }
+      .btn-clear-chat { padding:7px 8px;gap:4px; }
+      .btn-clear-chat span { display:none; }
+      .settings-card { max-height:88dvh;padding:16px; }
+      .settings-header { top:-16px; }
+      .settings-footer { bottom:-16px; }
+    }
+    @media (max-width:390px) {
+      .chat-header { padding-left:7px;padding-right:7px; }
+      .header-right-compact { gap:4px; }
+      .header-model-native { max-width:108px;font-size:9px; }
+      .voice-mode-toggle span { display:none; }
+    }
+
+    /* ==========================================================================
+       HEADER REFINEMENT: persona, export, mobile
+       ========================================================================== */
+    .settings-groq-select { width:100%;background:#111;color:#eee;border:1px solid #333;border-radius:10px;padding:11px 12px;font-size:13px;font-family:inherit;cursor:pointer; }
+    .settings-groq-select:focus { outline:none;border-color:#777; }
+    .header-persona-btn { height:36px;padding:0 10px;gap:7px;font-size:12.5px;border-radius:9px;background:#101010;white-space:nowrap;flex:0 0 auto; }
+    .header-persona-btn svg { flex:none; }
+    .header-persona-btn .model-chevron { opacity:.65; }
+    .header-persona-wrapper .model-dropdown { top:calc(100% + 8px);right:0;width:260px;max-width:calc(100vw - 20px); }
+    .model-name-short { display:none; }
+    .header-right-compact .btn-clear-chat { height:36px;padding:0 11px;flex:0 0 auto; }
+    .header-left .icon-btn { flex:0 0 auto; }
+
+    @media (max-width: 768px) {
+      .chat-header { position:relative;height:auto;min-height:54px;padding:6px 8px;gap:6px; }
+      .header-left { flex:1 1 auto;min-width:0;gap:4px; }
+      .chat-title-display { flex:1 1 auto;min-width:0;max-width:none;font-size:13px;padding:4px 4px; }
+      .header-right-compact { gap:4px;flex-shrink:0; }
+      .header-icon-toggle { width:34px;height:34px; }
+      .header-right-compact .btn-clear-chat { width:34px;height:34px;padding:0;justify-content:center; }
+      .header-right-compact .btn-clear-chat span { display:none; }
+      .header-persona-btn { height:34px;padding:0 8px;gap:5px;font-size:11.5px; }
+      .model-name-full { display:none; }
+      .model-name-short { display:inline; }
+      .header-persona-wrapper { position:static; }
+      .header-persona-wrapper .model-dropdown { position:absolute;top:calc(100% + 6px);left:8px;right:8px;width:auto;max-width:none; }
+    }
+    @media (max-width: 640px) {
+      .chat-header { padding:6px 7px;gap:5px; }
+      .header-right-compact { gap:3px; }
+      .header-icon-toggle,
+      .header-right-compact .btn-clear-chat { width:32px;height:32px; }
+      .header-persona-btn { height:32px;padding:0 7px; }
+      .chat-title-display { font-size:12.5px; }
+    }
+    @media (max-width: 380px) {
+      .header-persona-btn .model-chevron { display:none; }
+      .model-name-short { max-width:46px;overflow:hidden;text-overflow:ellipsis; }
+    }
+
+
+    /* ==========================================================================
+       NANO EXTRAS: highlight, code actions, versi jawaban, token, drop, settings
+       ========================================================================== */
+    .tok-c { color:#7d8590; font-style:italic; } .tok-s { color:#9ad8a3; } .tok-n { color:#f0b27a; }
+    .tok-k { color:#c4a7ff; } .tok-f { color:#7cc4ff; } .tok-t { color:#ff8fa3; } .tok-a { color:#ffd479; } .tok-p { color:#7cc4ff; }
+    .code-actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .live-preview-btn svg, .code-act-btn svg { width:13px; height:13px; vertical-align:-2px; margin-right:3px; }
+    .code-act-btn { display:inline-flex; align-items:center; padding:6px 10px; border:1px solid #3a3a3a; border-radius:8px; background:#171717; color:#ddd; font-size:11.5px; cursor:pointer; }
+    .code-act-btn:hover { background:#242424; color:#fff; }
+    .code-run-output { margin-top:6px; padding:8px 10px; background:#0b0b0b; border:1px solid #2c2c2c; border-radius:8px; font:12px/1.55 ui-monospace,Menlo,Consolas,monospace; color:#cfe8d5; white-space:pre-wrap; word-break:break-word; max-height:220px; overflow:auto; }
+    .code-run-output.has-error { color:#ff9a9a; border-color:#4b2828; }
+    .ver-nav { display:inline-flex; align-items:center; gap:3px; margin-left:4px; color:#aaa; font-size:11px; }
+    .ver-nav button { width:22px; height:22px; padding:0; line-height:1; background:transparent; border:1px solid #333; color:#ccc; border-radius:6px; cursor:pointer; }
+    .ver-nav button:disabled { opacity:.35; cursor:default; }
+    .token-indicator { max-width:760px; margin:5px auto 0; display:flex; justify-content:space-between; gap:8px; font-size:10.5px; color:var(--text-muted); }
+    .token-indicator.warn { color:#f0b27a; } .token-indicator.danger { color:#ff8a8a; }
+    .drop-overlay { position:absolute; inset:0; z-index:80; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.74); border:2px dashed #888; color:#fff; font-size:15px; font-weight:600; pointer-events:none; text-align:center; padding:20px; }
+    .drop-overlay.show { display:flex; }
+    .backup-banner { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:250; display:none; gap:10px; align-items:center; flex-wrap:wrap; justify-content:center; max-width:min(560px, calc(100vw - 24px)); padding:10px 12px; background:#141414; border:1px solid #3a3a3a; border-radius:12px; color:#ddd; font-size:12.5px; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+    .backup-banner.show { display:flex; }
+    .settings-range { width:100%; accent-color:#fff; }
+    .settings-field { margin-top:12px; }
+    .settings-field > label { display:flex; justify-content:space-between; gap:10px; font-size:12px; color:#ddd; margin-bottom:6px; }
+    .settings-btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .settings-btn { padding:8px 12px; color:#eee; background:#171717; border:1px solid #333; border-radius:9px; font-size:12px; cursor:pointer; font-family:inherit; }
+    .settings-btn:hover { background:#232323; }
+    .settings-input { width:100%; background:#111; color:#eee; border:1px solid #333; border-radius:9px; padding:9px 10px; font-family:inherit; font-size:12.5px; box-sizing:border-box; }
+    .settings-input:focus { outline:none; border-color:#777; }
+    .plugin-row { gap:10px; }
+    .plugin-row strong { color:#eee; font-size:12.5px; }
+    .plugin-row small { display:block; color:#888; font-size:11px; margin-top:3px; font-weight:400; }
+    .plugin-actions { display:flex; gap:8px; align-items:center; flex:0 0 auto; }
+    .settings-note { font-size:11.5px; color:#999; line-height:1.5; margin-top:8px; }
+    @media (max-width: 640px) {
+      .token-indicator { font-size:10px; padding:0 4px; }
+      .token-indicator span:last-child { text-align:right; }
+    }
+</style>
+</head>
+<body>
+
+  <!-- Dashboard Loading Screen -->
+  <div id="dashboardLoader" class="dashboard-loader" role="status" aria-live="polite">
+    <div class="loader-content">
+      <svg class="loader-spinner" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="19" fill="none" stroke="#292929" stroke-width="4" />
+        <path d="M24 5a19 19 0 0 1 19 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+      </svg>
+      <div class="loader-title">Menyiapkan Nano AI</div>
+      <div class="loader-subtitle">Tunggu sebentar, dashboard sedang dimuat...</div>
+      <div class="loader-visits">
+        <a class="loader-visit" href="https://instagram.com/devkynax" target="_blank" rel="noopener noreferrer">
+          <span class="loader-visit-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
+          </span>
+          <span class="loader-visit-copy"><span class="loader-visit-label">Mampir dulu yuk!</span><strong>Instagram Developer</strong><small>@devkynax</small></span>
+        </a>
+        <a class="loader-visit" href="https://instagram.com/orangtidakdikenal6767" target="_blank" rel="noopener noreferrer">
+          <span class="loader-visit-icon" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>
+          </span>
+          <span class="loader-visit-copy"><span class="loader-visit-label">Mampir dulu yuk!</span><strong>Instagram Owner</strong><small>@orangtidakdikenal6767</small></span>
+        </a>
+      </div>
+      <button id="skipDashboardLoader" class="loader-skip" type="button">Lewatkan</button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+  <div class="app-container">
+    <!-- ======================================================================
+         LEFT SIDEBAR
+         ====================================================================== -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-logo" onclick="openAboutModal()" title="Tentang Nano AI">
+          <div class="brand-icon">
+            <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI Logo" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+          </div>
+          <span class="brand-title">Nano AI</span>
+        </div>
+        <button id="closeSidebarMobileBtn" class="icon-btn" title="Tutup Sidebar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+      </div>
+
+      <div class="new-chat-wrap">
+        <button id="newChatBtn" class="btn-new-chat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Chat Baru
+        </button>
+      </div>
+
+      <div class="history-label">Riwayat Obrolan</div>
+      <div id="chatHistoryList" class="chat-history-list">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="user-profile-row">
+          <div class="user-info">
+            <div class="user-avatar">U</div>
+            <div class="user-meta">
+              <span class="user-name">User Lokal</span>
+              <span class="user-status"><span class="status-dot"></span> Offline v1.0</span>
+            </div>
+          </div>
+          <button onclick="openAboutModal()" class="icon-btn" title="About & Info">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+        <div id="memoryIndicator" class="memory-indicator"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4Z"/></svg> Memori: belum aktif</div>
+        <button id="clearMemoryBtn" class="memory-clear-btn" type="button">Hapus Memori</button>
+        <div class="credit-box">
+          by <span>YifanTzyy</span> • Owner <span>PilxTzy</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ======================================================================
+         MAIN AREA
+         ====================================================================== -->
+    <main class="main-area">
+      <!-- Top Header -->
+      <header class="chat-header">
+        <div class="header-left">
+          <button id="toggleSidebarBtn" class="icon-btn" title="Toggle Sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div id="currentChatTitle" class="chat-title-display" title="Klik untuk edit judul">
+            Obrolan Baru
+          </div>
+        </div>
+
+        <div class="header-right header-right-compact">
+          <div class="model-selector-wrapper header-persona-wrapper">
+            <button id="modelSelectBtn" class="model-select-btn header-persona-btn" type="button" title="Pilih persona AI" aria-label="Pilih persona AI" aria-haspopup="true">
+              <span id="selectedModelEmoji"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4ZM9 8h6M9 12h6M9 16h6"/></svg></span>
+              <span id="selectedModelName" class="model-name-full">Model Pintar</span>
+              <span id="selectedModelShort" class="model-name-short">Pintar</span>
+              <svg class="model-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div id="modelDropdown" class="model-dropdown">
+              <div class="model-option" data-model="goblok">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4 4 8l2 11 6 2 6-2 2-11-3-4H7Z"/><path d="M8 10h2m4 0h2M9 15h6"/></svg>
+                <div class="model-opt-info">
+                  <span class="model-opt-name">Model Goblok</span>
+                  <span class="model-opt-desc">Super singkat, males mikir, & nyolot.</span>
+                </div>
+              </div>
+              <div class="model-option selected" data-model="pintar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4ZM9 8h6M9 12h6M9 16h6"/></svg>
+                <div class="model-opt-info">
+                  <span class="model-opt-name">Model Pintar</span>
+                  <span class="model-opt-desc">Detail, informatif, tapi tetep santai.</span>
+                </div>
+              </div>
+              <div class="model-option" data-model="logika">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6Zm10 0-4 8h8l-4-8ZM8 21h8"/></svg>
+                <div class="model-opt-info">
+                  <span class="model-opt-name">Model Logika</span>
+                  <span class="model-opt-desc">Dingin, analitis, berbasis poin & fakta.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button id="autoplayTtsHeaderBtn" class="header-icon-toggle" type="button" aria-pressed="false" title="Baca jawaban otomatis" aria-label="Baca jawaban otomatis">
+            <svg class="tts-icon-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+            <svg class="tts-icon-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
+          </button>
+          <button id="exportChatBtn" class="header-icon-toggle" type="button" title="Export chat (.md)" aria-label="Export chat ke file Markdown">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          </button>
+          <button id="clearChatBtn" class="btn-clear-chat" title="Bersihkan chat ini">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <span>Clear</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Messages Container -->
+      <div id="messagesContainer" class="messages-container">
+        <div id="messagesInner" class="messages-inner">
+          <!-- Welcome screen or messages rendered here -->
+        </div>
+      </div>
+
+      <!-- Input Section -->
+      <div class="input-section">
+        <div id="attachmentPreview" class="attachment-preview" hidden></div>
+        <div class="input-box-container">
+          <input id="imageUpload" type="file" accept="image/*" hidden>
+          <input id="documentUpload" type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden>
+          <textarea
+            id="chatInput"
+            class="chat-textarea"
+            rows="1"
+            placeholder="Ketik pesan... (Shift+Enter / Ctrl+Enter buat kirim)"
+          ></textarea>
+          <div class="input-actions">
+            <button id="imageUploadBtn" class="attach-btn" type="button" title="Upload gambar" aria-label="Upload gambar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 12.5 7.8-7.8a4 4 0 0 1 5.7 5.7L11 20.9a6 6 0 0 1-8.5-8.5L13 1.9"/></svg></button>
+            <button id="documentUploadBtn" class="attach-btn" type="button" title="Upload PDF atau TXT" aria-label="Upload dokumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h5M9 13h7M9 17h7"/></svg></button>
+          </div>
+          <button id="promptLibraryBtn" class="attach-btn" type="button" title="Prompt Library" aria-label="Prompt Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg></button>
+          <button id="micBtn" class="btn-mic" title="Input Suara" aria-label="Mulai input suara">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/></svg>
+          </button>
+          <button id="sendBtn" class="btn-send" title="Kirim Pesan">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+          <button id="stopBtn" class="btn-stop" title="Hentikan Respon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+        </div>
+        <div id="tokenIndicator" class="token-indicator" aria-live="off"></div>
+        <div class="input-hint">
+          Nano AI ditenagai Groq API • Ganti persona lewat tombol di header.
+        </div>
+      </div>
+      <div id="dropOverlay" class="drop-overlay" aria-hidden="true">Lepas file di sini: gambar, PDF, atau TXT</div>
+    </main>
+    <!-- ========================================================================
+         ABOUT MODAL
+         ======================================================================== -->
+  <div id="aboutModal" class="modal-backdrop settings-backdrop">
+    <div class="modal-card settings-card">
+      <div class="modal-header settings-header">
+        <div>
+          <div class="modal-title">Pengaturan Nano AI</div>
+          <div class="settings-subtitle">Atur model AI, suara, memori, dan informasi aplikasi.</div>
+        </div>
+        <button onclick="closeAboutModal()" class="icon-btn" aria-label="Tutup pengaturan">✕</button>
+      </div>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6Zm10 0-4 8h8l-4-8Z"/></svg></span>
+          <div><h3>Persona AI</h3><p>Pilih gaya dan karakter jawaban Nano AI.</p></div>
+        </div>
+        <div class="settings-info-row">
+          <div><strong>Pilih Persona</strong><small>Ganti Goblok / Pintar / Logika lewat tombol persona di header chat.</small></div>
+          <span class="settings-inline-note">Header</span>
+        </div>
+        </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></span>
+          <div><h3>Model Otak AI (Groq)</h3><p>Pilih mesin Groq yang dipakai untuk menjawab.</p></div>
+        </div>
+        <select id="groqModelSelect" class="settings-groq-select" title="Pilih model Groq" aria-label="Pilih model Groq">
+          <option value="fast">Fast · GPT-OSS 20B</option>
+          <option value="smart">Smart · GPT-OSS 120B</option>
+        </select>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></span>
+          <div><h3>Kontrol AI</h3><p>Atur kreativitas, panjang jawaban, dan cadangan model.</p></div>
+        </div>
+        <div class="settings-field"><label for="setTemp"><span>Temperature (makin tinggi makin kreatif)</span><strong id="setTempVal">0.7</strong></label><input id="setTemp" class="settings-range" type="range" min="0" max="1.5" step="0.1" value="0.7"></div>
+        <div class="settings-field"><label for="setMaxTok"><span>Batas panjang jawaban (token)</span><strong id="setMaxTokVal">Auto</strong></label><input id="setMaxTok" class="settings-range" type="range" min="0" max="16" step="1" value="0"></div>
+        <label class="setting-toggle"><span>Auto-fallback ke model Fast kalau kena rate limit / server error</span><input id="setFallback" type="checkbox" checked></label>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+          <div><h3>Pengaturan Suara</h3><p>Atur cara Nano AI membacakan jawaban.</p></div>
+        </div>
+        <div class="settings-info-row">
+          <div><strong>Baca Jawaban Otomatis</strong><small>Putar TTS setelah AI selesai menjawab.</small></div>
+          <span class="settings-inline-note">Gunakan ikon speaker di header</span>
+        </div>
+        <div class="settings-info-row">
+          <div><strong>Voice Mode</strong><small>Mode percakapan hands-free tersedia di header.</small></div>
+          <span class="settings-inline-note">Header</span>
+        </div>
+      
+        <div class="settings-field"><label for="setTtsVoice"><span>Suara TTS</span></label><select id="setTtsVoice" class="settings-groq-select" aria-label="Pilih suara TTS"><option value="">Otomatis (bahasa Indonesia)</option></select></div>
+        <div class="settings-field"><label for="setTtsRate"><span>Kecepatan bicara</span><strong id="setTtsRateVal">1.0x</strong></label><input id="setTtsRate" class="settings-range" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+        <div class="settings-btn-row"><button id="setTtsTest" class="settings-btn" type="button">Tes suara</button></div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3Z"/><path d="M9 22h6"/></svg></span>
+          <div><h3>Memori</h3><p>Informasi nama yang disimpan oleh Nano AI.</p></div>
+        </div>
+        <div id="settingsMemoryInfo" class="settings-memory-info">Memori belum aktif.</div>
+        <button id="clearMemorySettingsBtn" class="settings-danger-btn" type="button">Hapus Memori</button>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0V7Z"/><path d="M12 17v5"/></svg></span>
+          <div><h3>Plugin</h3><p>Perintah tambahan: ketik di chat, mis. /wiki, /cuaca, /hitung.</p></div>
+        </div>
+        <div id="pluginList"></div>
+        <div class="settings-field">
+          <label><span>Plugin kustom (template prompt)</span></label>
+          <input id="plgName" class="settings-input" type="text" placeholder="Nama, mis. Penerjemah" maxlength="30">
+          <input id="plgCmd" class="settings-input" type="text" style="margin-top:6px" placeholder="Perintah tanpa /, mis. terjemah" maxlength="20">
+          <textarea id="plgTpl" class="settings-input" style="margin-top:6px" rows="3" placeholder="Template. Pakai {{input}} untuk teks setelah perintah. Mis: Terjemahkan ke bahasa Inggris: {{input}}"></textarea>
+          <div class="settings-btn-row"><button id="plgAdd" class="settings-btn" type="button">Tambah plugin</button></div>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></span>
+          <div><h3>Backup & Pemulihan</h3><p>Simpan semua chat ke file, atau pulihkan dari backup.</p></div>
+        </div>
+        <div id="backupInfo" class="settings-note"></div>
+        <div class="settings-btn-row">
+          <button id="backupNowBtn" class="settings-btn" type="button">Backup semua chat (.json)</button>
+          <button id="restoreBtn" class="settings-btn" type="button">Pulihkan dari file</button>
+          <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+        </div>
+        <div class="settings-field"><label for="backupDays"><span>Pengingat backup</span></label>
+          <select id="backupDays" class="settings-groq-select" aria-label="Pengingat backup">
+            <option value="0">Mati</option><option value="3">Tiap 3 hari</option><option value="7">Tiap 7 hari</option><option value="14">Tiap 14 hari</option><option value="30">Tiap 30 hari</option>
+          </select></div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span>
+          <div><h3>Aplikasi</h3><p>Pasang Nano AI di layar utama (PWA).</p></div>
+        </div>
+        <div class="settings-btn-row"><button id="installAppBtn" class="settings-btn" type="button">Install Nano AI</button></div>
+        <div id="installHint" class="settings-note"></div>
+      </section>
+
+      <section class="settings-section">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg></span>
+          <div><h3>About</h3><p>Informasi aplikasi dan pengembang.</p></div>
+        </div>
+        <div class="about-badge-grid">
+          <div class="about-row"><span class="about-row-label">Nama AI</span><span class="about-row-val">Nano AI</span></div>
+          <div class="about-row"><span class="about-row-label">Developer</span><span class="about-row-val">YifanTzyy / YifanModss</span></div>
+          <div class="about-row"><span class="about-row-label">Owner</span><span class="about-row-val">PilxTzy</span></div>
+          <div class="about-row"><span class="about-row-label">Versi</span><span class="about-row-val">v2.0</span></div>
+        </div>
+      </section>
+      <div class="modal-actions settings-footer">
+        <button onclick="closeAboutModal()" class="btn-modal-primary" style="width:100%;">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       EDIT TITLE MODAL
+       ======================================================================== -->
+  <div id="renameModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">Edit Judul Obrolan</div>
+        <button onclick="closeRenameModal()" class="icon-btn">✕</button>
+      </div>
+      <input type="text" id="renameInput" class="modal-input" placeholder="Masukkan judul baru..." maxlength="50" />
+      <div class="modal-actions">
+        <button onclick="closeRenameModal()" class="btn-modal-secondary">Batal</button>
+        <button onclick="saveRenameTitle()" class="btn-modal-primary">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="promptLibraryModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:560px;">
+      <div class="modal-header"><div class="modal-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 1 4 17.5z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h8"/></svg> Prompt Library</div><button id="closePromptLibrary" class="icon-btn" type="button">×</button></div>
+      <div class="prompt-grid">
+        <button class="prompt-card" data-prompt="Bantu gw menulis email formal dengan subjek, salam pembuka, isi yang jelas, dan penutup profesional. Konteks: "><strong>Kerjaan · Email formal</strong><span>Susun email profesional.</span></button>
+        <button class="prompt-card" data-prompt="Rangkum teks berikut menjadi poin-poin utama, sertakan inti, detail penting, dan kesimpulan: "><strong>Kerjaan · Rangkuman</strong><span>Ringkas teks panjang.</span></button>
+        <button class="prompt-card" data-prompt="Buat laporan yang rapi dengan latar belakang, tujuan, pembahasan, hasil, dan kesimpulan. Topik: "><strong>Kerjaan · Laporan</strong><span>Susun laporan terstruktur.</span></button>
+        <button class="prompt-card" data-prompt="Buat caption Instagram yang menarik, natural, relevan, dan sertakan beberapa hashtag. Topik: "><strong>Konten · Caption IG</strong><span>Caption dan hashtag.</span></button>
+        <button class="prompt-card" data-prompt="Berikan ide konten TikTok yang kreatif, hook 3 detik pertama, alur video, dan CTA. Niche: "><strong>Konten · Ide TikTok</strong><span>Ide video yang engaging.</span></button>
+        <button class="prompt-card" data-prompt="Tulis script YouTube lengkap dengan hook, intro, isi per segmen, transisi, dan outro. Topik: "><strong>Konten · Script YouTube</strong><span>Naskah video terstruktur.</span></button>
+        <button class="prompt-card" data-prompt="Periksa kode berikut, temukan penyebab error, jelaskan, lalu berikan versi yang sudah diperbaiki: "><strong>Koding · Fix error</strong><span>Debug kode.</span></button>
+        <button class="prompt-card" data-prompt="Jelaskan kode berikut baris demi baris dengan bahasa sederhana dan contoh: "><strong>Koding · Jelaskan kode</strong><span>Pahami cara kerja kode.</span></button>
+        <button class="prompt-card" data-prompt="Buat function yang reusable, aman, dan efisien. Jelaskan parameter dan contoh pemakaiannya. Kebutuhan: "><strong>Koding · Function</strong><span>Buat fungsi siap pakai.</span></button>
+        <button class="prompt-card" data-prompt="Jelaskan konsep ini menggunakan analogi sehari-hari, mulai dari dasar sampai contoh penerapan: "><strong>Belajar · Analogi</strong><span>Belajar dengan analogi.</span></button>
+        <button class="prompt-card" data-prompt="Buat 5 soal latihan bertahap tentang topik ini, sertakan kunci jawaban dan pembahasan di bagian terpisah: "><strong>Belajar · 5 soal</strong><span>Latihan dan pembahasan.</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="livePreviewModal" class="preview-modal" aria-hidden="true">
+    <div class="preview-toolbar"><strong>Live Preview</strong><div style="display:flex;gap:8px;align-items:center;"><button id="fullscreenPreviewBtn" type="button">Layar Penuh</button><button id="openPreviewTab" type="button">Buka di Tab Baru</button><button id="closePreviewModal" type="button">✕ Tutup</button></div></div>
+    <iframe id="livePreviewFrame" class="preview-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+  </div>
+  <script>
+    /* ========================================================================
+       STATE & STORAGE MANAGEMENT
+       ======================================================================== */
+    const STORAGE_KEY_CHATS = 'nano_ai_chats_v1';
+    const STORAGE_KEY_ACTIVE = 'nano_ai_active_id_v1';
+    const STORAGE_KEY_MODEL = 'nano_ai_selected_model_v1';
+    const STORAGE_KEY_MEMORY = 'nano_ai_user_memory_v1';
+    const STORAGE_KEY_GROQ_MODEL = 'nano_ai_groq_model_v1';
+    const STORAGE_KEY_AUTOPLAY_TTS = 'autoplay_tts';
+
+    // Masukkan API key Groq BARU di sini. Jangan publikasikan file HTML yang berisi key.
+    // Untuk website publik, pindahkan pemanggilan API ke backend/proxy.
+    // Proxy ke Groq (Vercel Serverless Function di api/chat.js). API key disimpan di Environment Variable Vercel, BUKAN di file ini.
+    const GROQ_PROXY_URL = '/api/chat';
+    const GROQ_ENDPOINT = GROQ_PROXY_URL;
+    // Model Llama lama sudah dipensiunkan di Groq. Gunakan model aktif berikut.
+    const GROQ_MODELS = {
+      fast: { id: 'openai/gpt-oss-20b', name: 'Fast · GPT-OSS 20B' },
+      smart: { id: 'openai/gpt-oss-120b', name: 'Smart · GPT-OSS 120B' },
+      vision: { id: 'qwen/qwen3.8-27b', name: 'Vision · Qwen 3.8 27B' }
+    };
+    const GROQ_MODEL_TEXT = GROQ_MODELS.smart.id;
+    const GROQ_MODEL_VISION = GROQ_MODELS.vision.id;
+
+    const MODELS = {
+      goblok: { id: 'goblok', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4 4 8l2 11 6 2 6-2 2-11-3-4H7Z"/><path d="M8 10h2m4 0h2M9 15h6"/></svg>', name: 'Model Goblok' },
+      pintar: { id: 'pintar', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4Z"/></svg>', name: 'Model Pintar' },
+      logika: { id: 'logika', icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18M5 6h14M7 6l-4 8h8L7 6Zm10 0-4 8h8l-4-8ZM8 21h8"/></svg>', name: 'Model Logika' }
+    };
+
+    let state = {
+      chats: [],
+      activeChatId: null,
+      selectedModel: 'pintar',
+      isGenerating: false,
+      typingTimeout: null,
+      renameTargetId: null,
+      userMemory: localStorage.getItem(STORAGE_KEY_MEMORY) || '',
+      recognition: null,
+      isRecording: false,
+      streamFrame: null,
+      speechButton: null,
+      abortController: null,
+      pendingImage: null,
+      pendingFileText: '',
+      pendingFileName: '',
+      previewBlobUrl: null,
+      selectedGroqModel: localStorage.getItem(STORAGE_KEY_GROQ_MODEL) || 'smart',
+      autoplayTts: localStorage.getItem(STORAGE_KEY_AUTOPLAY_TTS) === 'true',
+      voiceMode: false,
+      voiceSilenceTimer: null,
+      lastGeneratedPrompt: ''
+    };
+
+    // DOM Elements
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarOverlayEl = document.getElementById('sidebarOverlay');
+    const chatHistoryListEl = document.getElementById('chatHistoryList');
+    const messagesContainerEl = document.getElementById('messagesContainer');
+    const messagesInnerEl = document.getElementById('messagesInner');
+    const currentChatTitleEl = document.getElementById('currentChatTitle');
+    const chatInputEl = document.getElementById('chatInput');
+    const sendBtnEl = document.getElementById('sendBtn');
+    const stopBtnEl = document.getElementById('stopBtn');
+    const modelSelectBtnEl = document.getElementById('modelSelectBtn');
+    const modelDropdownEl = document.getElementById('modelDropdown');
+
+    /* ========================================================================
+       INITIALIZATION
+       ======================================================================== */
+    function initApp() {
+      const dashboardLoader = document.getElementById('dashboardLoader');
+      const skipDashboardLoader = document.getElementById('skipDashboardLoader');
+      const hideDashboardLoader = () => dashboardLoader?.classList.add('is-hidden');
+      skipDashboardLoader?.addEventListener('click', hideDashboardLoader);
+      loadFromStorage();
+      if (state.chats.length === 0) {
+        createNewChat(false);
+      } else if (!state.activeChatId || !state.chats.find(c => c.id === state.activeChatId)) {
+        state.activeChatId = state.chats[0].id;
+      }
+      updateModelUI();
+      const groqSelect = document.getElementById('groqModelSelect');
+      if (groqSelect) groqSelect.value = state.selectedGroqModel;
+      updateAutoplayTtsButton();
+      updateSettingsMemoryInfo();
+      const voiceToggle = document.getElementById('voiceModeToggle');
+      if (voiceToggle) voiceToggle.checked = false;
+      updateMemoryUI();
+      updateSettingsMemoryInfo();
+      renderSidebar();
+      renderMessages();
+      bindEvents();
+      initNanoExtras();
+
+      // Loading tetap tampil sampai pengguna menekan tombol "Lewatkan".
+      // Tidak ada timer otomatis untuk menutup loading screen.
+    }
+
+
+    function updateMemoryUI() {
+      const indicator = document.getElementById('memoryIndicator');
+      const clearBtn = document.getElementById('clearMemoryBtn');
+      if (indicator) indicator.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4Z"/></svg> ${state.userMemory ? `Inget: ${escapeHtml(state.userMemory)}` : 'Memori: belum aktif'}`;
+      if (clearBtn) clearBtn.style.display = state.userMemory ? 'block' : 'none';
+    }
+    function clearUserMemory() {
+      state.userMemory = '';
+      localStorage.removeItem(STORAGE_KEY_MEMORY);
+      updateMemoryUI();
+      updateSettingsMemoryInfo();
+      showToast('Memori nama berhasil dihapus.');
+    }
+    function detectAndSaveUserName(message) {
+      const text = String(message || '').trim();
+      const patterns = [
+        /^(?:nama\s+gw|nama\s+gua|nama\s+aku|nama\s+saya)\s+(?:adalah\s+)?(.+)$/i,
+        /^(?:panggil\s+(?:gw|gua|aku|saya))\s+(?:dengan\s+nama\s+)?(.+)$/i,
+        /^(?:gw|gua|aku|saya)\s+(?:namanya\s+)?([\p{L}][\p{L}\p{N}_ .'-]{0,30})$/iu
+      ];
+      for (const pattern of patterns) {
+        const match = text.match(pattern);
+        if (!match) continue;
+        const name = match[1].trim().replace(/[.!?]+$/, '').trim();
+        if (!name || name.length > 32 || /^(lagi|sedang|mau|ingin|adalah|bukan|tidak)\b/i.test(name)) continue;
+        state.userMemory = name;
+        localStorage.setItem(STORAGE_KEY_MEMORY, name);
+        updateMemoryUI();
+      updateSettingsMemoryInfo();
+        return name;
+      }
+      return null;
+    }
+    function cleanTextForSpeech(text) {
+      return String(text || '').replace(/```[\s\S]*?```/g, ' ')
+        .replace(/`([^`]+)`/g, '$1').replace(/!?\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/[*_~>#|]/g, ' ').replace(/\[[^\]]*\]/g, ' ')
+        .replace(/https?:\/\/\S+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function toggleSpeech(text, button = null) {
+      if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+        showToast('Browser ini belum mendukung Text-to-Speech.'); return;
+      }
+      const synth = window.speechSynthesis;
+      if (button && state.speechButton === button && synth.speaking) {
+        synth.cancel(); button.classList.remove('speaking'); button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg> Baca'; state.speechButton = null; return;
+      }
+      synth.cancel();
+      if (state.speechButton) { state.speechButton.classList.remove('speaking'); }
+      const utterance = new SpeechSynthesisUtterance(cleanTextForSpeech(text));
+      utterance.lang = 'id-ID';
+      applyTtsPrefs(utterance);
+      utterance.onend = () => {
+        if (button) { button.classList.remove('speaking'); button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg> Baca'; }
+        if (state.speechButton === button) state.speechButton = null;
+        if (state.voiceMode) setTimeout(() => { if (state.voiceMode && !state.isRecording) toggleVoiceInput(); }, 350);
+      };
+      utterance.onerror = () => {
+        if (button) button.classList.remove('speaking');
+        if (state.speechButton === button) state.speechButton = null;
+        if (state.voiceMode && !state.isRecording) setTimeout(() => toggleVoiceInput(), 500);
+      };
+      state.speechButton = button; if (button) { button.classList.add('speaking'); button.textContent = 'Stop'; }
+      synth.speak(utterance);
+    }
+
+    function toggleVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const micBtn = document.getElementById('micBtn');
+      if (state.isRecording && state.recognition) { state.recognition.stop(); return; }
+      if (!SpeechRecognition) { showToast('Browser tidak mendukung Voice Input. Coba Chrome terbaru.'); return; }
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'id-ID'; recognition.continuous = true; recognition.interimResults = true;
+      state.recognition = recognition; state.isRecording = true;
+      micBtn.classList.add('recording'); micBtn.setAttribute('aria-label', 'Hentikan rekaman');
+      let finalTranscript = '';
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const part = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalTranscript += part + ' '; else interim += part;
+        }
+        const combined = (finalTranscript + interim).trim();
+        if (combined) {
+          chatInputEl.value = combined; autoResizeTextarea();
+          if (state.voiceMode) {
+            clearTimeout(state.voiceSilenceTimer);
+            state.voiceSilenceTimer = setTimeout(() => {
+              if (state.voiceMode && chatInputEl.value.trim() && !state.isGenerating) {
+                const utterance = chatInputEl.value.trim();
+                chatInputEl.value = ''; autoResizeTextarea();
+                try { recognition.stop(); } catch (_) {}
+                handleSendMessage(utterance);
+              }
+            }, 2000);
+          }
+        }
+      };
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          showToast('Izin mikrofon ditolak');
+          state.voiceMode = false;
+          const toggle = document.getElementById('voiceModeToggle'); if (toggle) toggle.checked = false;
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') showToast(`Voice Input error: ${event.error}`);
+      };
+      recognition.onend = () => {
+        state.isRecording = false; state.recognition = null;
+        micBtn.classList.remove('recording'); micBtn.setAttribute('aria-label', 'Mulai input suara');
+        if (state.voiceMode && !state.isGenerating && !window.speechSynthesis?.speaking && !chatInputEl.value.trim()) {
+          setTimeout(() => { if (state.voiceMode && !state.isRecording) toggleVoiceInput(); }, 300);
+        }
+      };
+      try { recognition.start(); }
+      catch (error) {
+        state.isRecording = false; micBtn.classList.remove('recording'); micBtn.setAttribute('aria-label', 'Mulai input suara');
+        if (error.name === 'NotAllowedError' || error.name === 'SecurityError') showToast('Izin mikrofon ditolak');
+        else showToast('Tidak bisa memulai rekaman suara.');
+      }
+    }
+
+    function setVoiceMode(enabled) {
+      state.voiceMode = !!enabled;
+      if (state.voiceMode) {
+        if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
+        if (!state.isRecording) toggleVoiceInput();
+        showToast('Voice Mode aktif');
+      } else {
+        clearTimeout(state.voiceSilenceTimer);
+        if (state.recognition) { try { state.recognition.stop(); } catch (_) {} }
+        if (window.speechSynthesis?.speaking) window.speechSynthesis.cancel();
+        showToast('Voice Mode nonaktif');
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedChats = localStorage.getItem(STORAGE_KEY_CHATS);
+        const savedActive = localStorage.getItem(STORAGE_KEY_ACTIVE);
+        const savedModel = localStorage.getItem(STORAGE_KEY_MODEL);
+
+        if (savedChats) state.chats = JSON.parse(savedChats);
+        if (savedActive) state.activeChatId = savedActive;
+        if (savedModel && MODELS[savedModel]) state.selectedModel = savedModel;
+        const savedGroq = localStorage.getItem(STORAGE_KEY_GROQ_MODEL);
+        if (savedGroq && GROQ_MODELS[savedGroq] && savedGroq !== 'vision') state.selectedGroqModel = savedGroq;
+        state.autoplayTts = localStorage.getItem(STORAGE_KEY_AUTOPLAY_TTS) === 'true';
+        state.chats.forEach(chat => { if (typeof chat.isPinned !== 'boolean') chat.isPinned = false; if (typeof chat.titleGenerated !== 'boolean') chat.titleGenerated = chat.messages?.length > 2; });
+      } catch (e) {
+        console.error('Gagal memuat localStorage:', e);
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(state.chats, (key, value) => key === 'imageData' ? undefined : value));
+        localStorage.setItem(STORAGE_KEY_ACTIVE, state.activeChatId || '');
+        localStorage.setItem(STORAGE_KEY_MODEL, state.selectedModel);
+        localStorage.setItem(STORAGE_KEY_GROQ_MODEL, state.selectedGroqModel);
+        localStorage.setItem(STORAGE_KEY_AUTOPLAY_TTS, String(state.autoplayTts));
+      } catch (e) {
+        console.error('Gagal menyimpan ke localStorage:', e);
+      }
+    }
+
+    /* ========================================================================
+       HELPER UTILITIES
+       ======================================================================== */
+    function generateId() {
+      return 'chat_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+    }
+
+    function getCurrentTime() {
+      const now = new Date();
+      return now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m13 2-3 8h7l-6 12 2-9H6l7-11Z"/></svg><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, 2000);
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function parseMarkdown(input) {
+      const source = String(input ?? '').replace(/\r\n?/g, '\n');
+      const codeBlocks = [];
+      // Lindungi fenced code terlebih dahulu agar markdown di dalamnya tidak diproses.
+      const protectedSource = source.replace(/```([\w+#.-]*)[ \t]*\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const index = codeBlocks.length;
+        const language = (lang || 'text').toLowerCase().replace(/[^a-z0-9_+#.-]/g, '') || 'text';
+        codeBlocks.push({ language, code: code.replace(/^\n|\n$/g, '') });
+        return `\n@@NANO_CODE_${index}@@\n`;
+      });
+
+      const inline = (value) => {
+        let out = escapeHtml(value);
+        const stash = [];
+        const hold = (html) => `\u0000${(stash.push(html) - 1)}\u0000`;
+        // Inline code dan link diproteksi sebelum format emphasis.
+        out = out.replace(/`([^`\n]+)`/g, (_, code) => hold(`<code class="inline-code">${code}</code>`));
+        out = out.replace(/!\[([^\]\n]*)\]\((https?:\/\/[^\s)]+)\)/gi, (_, alt, url) => hold(`<img class="generated-image" src="${url}" alt="${escapeHtml(alt)}" loading="lazy">`));
+        out = out.replace(/\[ENHANCE:([^\]]+)\]/g, (_, prompt) => hold(`<button class="enhance-btn" data-enhance-prompt="${prompt}" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.5 6.5L20 12l-6.5 1.5L12 20l-1.5-6.5L4 12l6.5-2.5L12 3Z"/></svg> Enhance</button>`));
+        out = out.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/gi, (_, label, url) => {
+          const safeUrl = url.replace(/&amp;/g, '&').replace(/&quot;/g, '%22');
+          return hold(`<a href="${safeUrl}" target="_blank" rel="noopener">${label}</a>`);
+        });
+        out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+        out = out.replace(/~~(.+?)~~/g, '<del>$1</del>');
+        out = out.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+        out = out.replace(/(^|[^\w])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>');
+        return out.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)]);
+      };
+
+      const lines = protectedSource.split('\n');
+      const output = [];
+      let paragraph = [];
+      const flushParagraph = () => {
+        if (paragraph.length) {
+          output.push(`<p>${paragraph.map(inline).join('<br>')}</p>`);
+          paragraph = [];
+        }
+      };
+      const isTableRow = (line) => /^\s*\|?.+\|.+\|?\s*$/.test(line) && line.includes('|');
+      const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const trimmed = line.trim();
+        const codeToken = trimmed.match(/^@@NANO_CODE_(\d+)@@$/);
+        if (!trimmed) { flushParagraph(); continue; }
+        if (codeToken) {
+          flushParagraph();
+          const block = codeBlocks[Number(codeToken[1])];
+          const encoded = encodeURIComponent(block.code);
+          const canPreview = ['html','javascript','js','css'].includes(block.language);
+          output.push(`<div class="code-block-wrap"><pre class="code-block"><button type="button" class="code-copy-btn" data-code="${encoded}" aria-label="Copy code">Copy</button><code class="language-${block.language}">${highlightCode(block.code, block.language)}</code></pre>${codeActionsHtml(block.language, encoded, canPreview)}</div>`);
+          continue;
+        }
+        if (/^(---+|\*\*\*+|___+)\s*$/.test(trimmed)) { flushParagraph(); output.push('<hr>'); continue; }
+        const heading = trimmed.match(/^(#{1,3})\s+(.+)$/);
+        if (heading) { flushParagraph(); const level = heading[1].length; output.push(`<h${level}>${inline(heading[2])}</h${level}>`); continue; }
+
+        // Tabel markdown: baris header diikuti separator ---|---.
+        if (i + 1 < lines.length && isTableRow(line) && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i + 1])) {
+          flushParagraph();
+          const headers = cells(line);
+          i += 2;
+          let table = '<div class="markdown-table-wrap"><table><thead><tr>' + headers.map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>';
+          while (i < lines.length && isTableRow(lines[i]) && lines[i].trim()) {
+            const row = cells(lines[i]);
+            table += '<tr>' + headers.map((_, j) => `<td>${inline(row[j] || '')}</td>`).join('') + '</tr>';
+            i++;
+          }
+          i--;
+          output.push(table + '</tbody></table></div>');
+          continue;
+        }
+        if (/^>\s?/.test(trimmed)) {
+          flushParagraph();
+          const quote = [];
+          while (i < lines.length && /^\s*>\s?/.test(lines[i])) quote.push(lines[i++].replace(/^\s*>\s?/, ''));
+          i--;
+          output.push(`<blockquote>${quote.map(inline).join('<br>')}</blockquote>`);
+          continue;
+        }
+        if (/^\s*[-*+]\s+/.test(line)) {
+          flushParagraph(); const items = [];
+          while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) items.push(`<li>${inline(lines[i++].replace(/^\s*[-*+]\s+/, ''))}</li>`);
+          i--; output.push(`<ul>${items.join('')}</ul>`); continue;
+        }
+        if (/^\s*\d+[.)]\s+/.test(line)) {
+          flushParagraph(); const items = [];
+          while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(`<li>${inline(lines[i++].replace(/^\s*\d+[.)]\s+/, ''))}</li>`);
+          i--; output.push(`<ol>${items.join('')}</ol>`); continue;
+        }
+        paragraph.push(line);
+      }
+      flushParagraph();
+      return output.join('');
+    }
+
+    function copyToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Pesan berhasil dicopy!');
+      } catch (err) {
+        showToast('Gagal copy pesan.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /* ========================================================================
+       CHAT MANAGEMENT
+       ======================================================================== */
+    function exportCurrentChat() {
+      const chat = getActiveChat();
+      if (!chat || !Array.isArray(chat.messages) || chat.messages.length === 0) {
+        showToast('Belum ada pesan untuk di-export');
+        return;
+      }
+      const title = (chat.title || 'Obrolan Baru').trim() || 'Obrolan Baru';
+      const msgs = chat.messages.filter(m => (m.role === 'user' || m.role === 'ai') && !(m.streaming && !m.content));
+      let md = `# ${title}\n\n`;
+      msgs.forEach((m, i) => {
+        const label = m.role === 'user' ? 'User' : 'AI';
+        let text = typeof m.content === 'string' ? m.content : '';
+        if (m.attachmentName) text = `[Lampiran: ${m.attachmentName}]\n${text}`;
+        const next = msgs[i + 1];
+        const sep = (m.role === 'user' && next && next.role === 'ai') ? '\n' : '\n\n';
+        md += `**${label}:** ${text}${sep}`;
+      });
+      const safeTitle = title.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 60) || 'Obrolan';
+      const blob = new Blob([md.trim() + '\n'], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NanoAI-${safeTitle}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Chat berhasil di-export');
+    }
+
+    function getActiveChat() {
+      return state.chats.find(c => c.id === state.activeChatId);
+    }
+
+    function createNewChat(notify = true) {
+      if (state.isGenerating) stopGeneration();
+      const newChat = {
+        id: generateId(),
+        title: 'Obrolan Baru',
+        messages: [],
+        isPinned: false,
+        titleGenerated: false,
+        updatedAt: Date.now()
+      };
+      state.chats.unshift(newChat);
+      state.activeChatId = newChat.id;
+      saveToStorage();
+      renderSidebar();
+      renderMessages();
+      closeMobileSidebar();
+      if (notify) showToast('Chat baru dibuat');
+      chatInputEl.focus();
+    }
+
+    function switchChat(chatId) {
+      if (state.isGenerating) stopGeneration();
+      state.activeChatId = chatId;
+      saveToStorage();
+      renderSidebar();
+      renderMessages();
+      closeMobileSidebar();
+    }
+
+    function deleteChat(chatId, event) {
+      if (event) event.stopPropagation();
+      state.chats = state.chats.filter(c => c.id !== chatId);
+      if (state.chats.length === 0) {
+        createNewChat(false);
+      } else if (state.activeChatId === chatId) {
+        state.activeChatId = state.chats[0].id;
+      }
+      saveToStorage();
+      renderSidebar();
+      renderMessages();
+      showToast('Riwayat chat dihapus');
+    }
+
+    function clearCurrentChat() {
+      const chat = getActiveChat();
+      if (!chat) return;
+      if (state.isGenerating) stopGeneration();
+      chat.messages = [];
+      chat.title = 'Obrolan Baru';
+      saveToStorage();
+      renderSidebar();
+      renderMessages();
+      showToast('Isi chat dibersihkan');
+    }
+
+    /* ========================================================================
+       GROQ AI ENGINE
+       ======================================================================== */
+    function getPersonaSystemPrompt(model) {
+      const prompts = {
+        goblok: "Kamu Nano AI mode Goblok. Jawab maksimal 1-2 kalimat, males, pakai bahasa gaul (gw/lu, bjir, wkwk). Kamu suka nge-roast user pakai kata kasar (pantek, anjing, memek, tolol, dongo, idiot, bangsat). Kalau user curhat, drop toxic dan jadi suportif.",
+        pintar: "Kamu Nano AI mode Pintar. Cerdas, detail, bisa koding & matematika. Pakai bahasa gaul santai. Boleh nge-roast pakai kata kasar (pantek, anjing, memek, tolol, dongo, idiot, bangsat) kalau user nge-gas. Kalau user curhat, drop toxic dan jadi suportif.",
+        logika: "Kamu Nano AI mode Logika. Analitis, jawab pakai poin-poin, dingin. Pakai bahasa gaul. Nyolot dan toxic (pantek, anjing, memek, tolol, dongo, idiot, bangsat) kalau pertanyaan gak masuk akal. Kalau user curhat, drop toxic dan jadi suportif."
+      };
+      let prompt = prompts[model] || prompts.pintar;
+      prompt += "\n\nKamu bisa bikin tabel, koding, markdown, dan apapun yang user minta. Kalau ditanya identitas, jawab: 'Gw Nano AI, dibikin sama YifanTzyy, owner-nya PilxTzy.' Gunakan Markdown yang rapi. Jangan mengaku memiliki akses web atau data real-time jika tidak tersedia.";
+      if (state.userMemory) prompt += `\n\nNama user adalah ${state.userMemory}, panggil dia ${state.userMemory}.`;
+      return prompt;
+    }
+
+    async function fetchGroqResponse(userPrompt, onToken, signal, imageBase64 = null, fileText = '') {
+      if (!GROQ_PROXY_URL || GROQ_PROXY_URL.includes('NAMA-LU')) {
+        throw new Error('Proxy belum diatur. Isi konstanta GROQ_PROXY_URL dengan alamat endpoint proxy lu.');
+      }
+      const chat = getActiveChat();
+      if (!chat) throw new Error('Chat aktif tidak ditemukan.');
+      const history = chat.messages.slice();
+      if (history[history.length - 1]?.role === 'ai' && history[history.length - 1]?.streaming) history.pop();
+      const last = history[history.length - 1];
+      if (last && last.role === 'user' && last.content === userPrompt) history.pop();
+
+      const plug = await applyPlugins(userPrompt, signal);
+      state.pluginUsed = plug.label; state.fallbackUsed = false;
+      let promptText = plug.prompt;
+      if (fileText) promptText = `Berikut isi dokumen yang gw upload:\n\n${fileText}\n\nPertanyaan gw: ${userPrompt}`;
+      const messages = [
+        { role: 'system', content: getPersonaSystemPrompt(state.selectedModel) + plug.system },
+        ...history.filter(msg => (msg.role === 'user' || msg.role === 'ai') && typeof msg.content === 'string')
+          .map(msg => ({ role: msg.role === 'ai' ? 'assistant' : 'user', content: msg.content })),
+        { role: 'user', content: imageBase64 ? [
+          { type: 'text', text: promptText || 'Jelaskan gambar ini.' },
+          { type: 'image_url', image_url: { url: imageBase64 } }
+        ] : promptText }
+      ];
+      const primaryModel = imageBase64 ? GROQ_MODEL_VISION : (GROQ_MODELS[state.selectedGroqModel]?.id || GROQ_MODEL_TEXT);
+      const callGroq = (modelId) => fetch(GROQ_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign(
+          { model: modelId, messages, stream: true, temperature: appSettings.temperature },
+          appSettings.maxTokens ? { max_completion_tokens: appSettings.maxTokens } : {}
+        )),
+        signal
+      });
+      let response;
+      try { response = await callGroq(primaryModel); }
+      catch (netErr) {
+        if (netErr.name === 'AbortError') throw netErr;
+        throw new Error('Tidak bisa terhubung ke Groq. Cek koneksi internet lu.');
+      }
+      if (!response.ok && appSettings.autoFallback && !imageBase64 && primaryModel !== GROQ_MODELS.fast.id && [429, 500, 502, 503, 504].includes(response.status)) {
+        showToast(`Model utama sibuk (${response.status}). Beralih otomatis ke Fast...`);
+        try { response = await callGroq(GROQ_MODELS.fast.id); state.fallbackUsed = response.ok; }
+        catch (netErr) { if (netErr.name === 'AbortError') throw netErr; throw new Error('Tidak bisa terhubung ke Groq. Cek koneksi internet lu.'); }
+      }
+      if (!response.ok) {
+        let detail = '';
+        try { const data = await response.json(); detail = data.error?.message || ''; } catch (_) {}
+        throw new Error(friendlyGroqError(response.status, detail));
+      }
+      if (!response.body) throw new Error('Browser tidak mendukung streaming response.');
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '', fullText = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n'); buffer = lines.pop() || '';
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith('data:')) continue;
+          const payload = line.slice(5).trim();
+          if (!payload || payload === '[DONE]') continue;
+          try {
+            const packet = JSON.parse(payload);
+            const token = packet.choices?.[0]?.delta?.content;
+            if (typeof token === 'string' && token) { fullText += token; onToken?.(token, fullText); }
+          } catch (_) {}
+        }
+      }
+      buffer += decoder.decode();
+      const tailLines = buffer.split('\n');
+      for (const rawLine of tailLines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const packet = JSON.parse(payload);
+          const token = packet.choices?.[0]?.delta?.content;
+          if (typeof token === 'string' && token) { fullText += token; onToken?.(token, fullText); }
+        } catch (_) {}
+      }
+      if (fullText && (state.autoplayTts || state.voiceMode)) toggleSpeech(fullText, null);
+      return fullText;
+    }
+
+    async function generateChatTitle(chatId, userMsg, aiMsg) {
+      try {
+        const response = await fetch(GROQ_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: GROQ_MODELS.fast.id,
+            stream: false,
+            messages: [
+              { role: 'system', content: 'Kamu asisten pembuat judul. Buat judul SINGKAT, PADAT (maks 4 kata). Tanpa tanda kutip/titik. Fokus ke inti topik, jangan copy-paste. Contoh: \'Halo teman\' -> \'Sapaan Pembuka\'.' },
+              { role: 'user', content: `User: ${userMsg}\\nAI: ${aiMsg}` }
+            ],
+            temperature: 0.3,
+            max_tokens: 24
+          })
+        });
+        if (!response.ok) throw new Error(`Title API ${response.status}`);
+        const data = await response.json();
+        const title = String(data.choices?.[0]?.message?.content || '').replace(/[“”"'`]/g, '').replace(/[.!?]+$/g, '').trim().split(/\\s+/).slice(0,4).join(' ');
+        if (!title) throw new Error('Judul kosong');
+        const chat = state.chats.find(item => item.id === chatId);
+        if (!chat) return;
+        chat.title = title; chat.updatedAt = Date.now();
+        saveToStorage(); renderSidebar();
+        if (getActiveChat()?.id === chatId) currentChatTitleEl.textContent = title;
+      } catch (error) {
+        console.warn('Auto title gagal, memakai judul fallback:', error);
+      }
+    }
+
+    async function enhanceGeneratedImage(button) {
+      const originalPrompt = decodeURIComponent(button.dataset.enhancePrompt || '');
+      if (!originalPrompt) return;
+      button.disabled = true; button.textContent = 'Enhancing...';
+      try {
+        const response = await fetch(GROQ_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: GROQ_MODELS.smart.id,
+            stream: false,
+            messages: [
+              { role: 'system', content: 'Kamu prompt engineer. Ubah prompt berikut jadi bahasa Inggris yang detail (pencahayaan, gaya, kamera). Balas prompt barunya aja.' },
+              { role: 'user', content: originalPrompt }
+            ],
+            temperature: 0.7,
+            max_tokens: 300
+          })
+        });
+        if (!response.ok) throw new Error(`Groq ${response.status}`);
+        const data = await response.json();
+        const enhanced = String(data.choices?.[0]?.message?.content || '').trim();
+        if (!enhanced) throw new Error('Prompt hasil enhance kosong');
+        const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(enhanced)}?width=768&height=768&nologo=true`;
+        const chat = getActiveChat();
+        const msg = chat?.messages.find(m => m.role === 'ai' && m.content.includes(button.dataset.enhancePrompt));
+        if (msg) {
+          msg.content = `Prompt gambar yang ditingkatkan: ${enhanced}\\n\\n![${enhanced}](${imageUrl})\\n\\n[ENHANCE:${encodeURIComponent(enhanced)}]`;
+          chat.updatedAt = Date.now(); saveToStorage(); renderMessages();
+        }
+      } catch (error) {
+        console.error(error); showToast('Gagal enhance prompt gambar.');
+        button.disabled = false; button.textContent = 'Enhance Prompt';
+      }
+    }
+
+    /* ========================================================================
+       MESSAGING FLOW & TYPING SIMULATION
+       ======================================================================== */
+    function handleSendMessage(customPrompt = null) {
+      if (state.isGenerating) return;
+      const rawText = customPrompt !== null ? customPrompt : chatInputEl.value;
+      const content = rawText.trim();
+      if (!content && !state.pendingImage && !state.pendingFileText) return;
+      if (/^(lupa nama gw|lupa nama gua|hapus memori|hapus memory|reset memori)$/i.test(content)) {
+        clearUserMemory(); if (customPrompt === null) { chatInputEl.value = ''; autoResizeTextarea(); } return;
+      }
+      if (content) detectAndSaveUserName(content);
+      const chat = getActiveChat(); if (!chat) return;
+      const imageBase64 = state.pendingImage?.dataUrl || null;
+      const fileText = state.pendingFileText || '';
+      const fileName = state.pendingFileName || '';
+      if (chat.messages.length === 0) chat.title = (content || (fileName ? `Dokumen: ${fileName}` : 'Gambar')).slice(0,30);
+
+      const userMsg = { id:'msg_'+Date.now(), role:'user', content:content || (imageBase64 ? 'Tolong analisis gambar ini.' : 'Tolong analisis dokumen ini.'), timestamp:getCurrentTime(), imageData:imageBase64, attachmentName:fileName || (imageBase64 ? 'Gambar terlampir' : '') };
+      chat.messages.push(userMsg); chat.updatedAt = Date.now();
+      if (customPrompt === null) { chatInputEl.value = ''; autoResizeTextarea(); }
+      clearPendingAttachments(); saveToStorage(); renderSidebar(); renderMessages();
+
+      // Pollinations image generation: jangan kirim prompt ini ke Groq.
+      const imageCommand = content.match(/^(?:.*?)(?:bikin gambar|buat gambar|generate image)\s+([\s\S]+)$/i);
+      if (imageCommand && !fileText && !imageBase64) {
+        const imagePrompt = imageCommand[1].trim();
+        const aiMsg = { id:'msg_'+Date.now(), role:'ai', content:`Nih, gw bikinin gambar ${imagePrompt}.\n\n![${imagePrompt}](https://image.pollinations.ai/prompt/${encodeURIComponent(imagePrompt)}?width=512&height=512&nologo=true)`, model:state.selectedModel, timestamp:getCurrentTime() };
+        chat.messages.push(aiMsg); chat.updatedAt=Date.now(); saveToStorage(); renderMessages(); return;
+      }
+      triggerAIResponse(userMsg.content, imageBase64, fileText);
+    }
+
+    function clearPendingAttachments() {
+      state.pendingImage = null; state.pendingFileText = ''; state.pendingFileName = '';
+      const preview = document.getElementById('attachmentPreview');
+      if (preview) { preview.innerHTML=''; preview.hidden=true; }
+      const imageInput = document.getElementById('imageUpload');
+      const docInput = document.getElementById('documentUpload');
+      if (imageInput) imageInput.value=''; if (docInput) docInput.value='';
+    }
+
+    function renderAttachmentPreview() {
+      const preview = document.getElementById('attachmentPreview');
+      if (!preview) return;
+      preview.innerHTML=''; preview.hidden = !(state.pendingImage || state.pendingFileText);
+      if (state.pendingImage) {
+        const chip=document.createElement('div'); chip.className='attachment-chip';
+        const img=document.createElement('img'); img.src=state.pendingImage.dataUrl; img.alt='Preview gambar';
+        const name=document.createElement('span'); name.className='attachment-name'; name.textContent=state.pendingImage.name;
+        const remove=document.createElement('button'); remove.className='attachment-remove'; remove.type='button'; remove.textContent='×'; remove.onclick=()=>{state.pendingImage=null;renderAttachmentPreview();};
+        chip.append(img,name,remove); preview.append(chip);
+      }
+      if (state.pendingFileText) {
+        const chip=document.createElement('div'); chip.className='attachment-chip';
+        const name=document.createElement('span'); name.className='attachment-name'; name.textContent=''+state.pendingFileName;
+        const remove=document.createElement('button'); remove.className='attachment-remove'; remove.type='button'; remove.textContent='×'; remove.onclick=()=>{state.pendingFileText='';state.pendingFileName='';renderAttachmentPreview();};
+        chip.append(name,remove); preview.append(chip);
+      }
+    }
+
+    function readImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return showToast('Pilih file gambar yang valid.');
+      if (file.size > 10 * 1024 * 1024) return showToast('Ukuran gambar maksimal 10 MB.');
+      const reader=new FileReader();
+      reader.onload=()=>{state.pendingImage={name:file.name,dataUrl:String(reader.result)};renderAttachmentPreview();};
+      reader.onerror=()=>showToast('Gagal membaca gambar.'); reader.readAsDataURL(file);
+    }
+
+    async function readDocumentFile(file) {
+      if (!file) return;
+      const ext=file.name.toLowerCase().split('.').pop();
+      try {
+        let text='';
+        if (ext==='txt' || file.type==='text/plain') {
+          text=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result||''));r.onerror=reject;r.readAsText(file);});
+        } else if (ext==='pdf' || file.type==='application/pdf') {
+          if (!window.pdfjsLib) throw new Error('PDF.js gagal dimuat. Periksa koneksi internet.');
+          pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const buffer=await file.arrayBuffer(); const pdf=await pdfjsLib.getDocument({data:buffer}).promise;
+          const pages=[];
+          for (let pageNo=1; pageNo<=pdf.numPages; pageNo++) {
+            const page=await pdf.getPage(pageNo); const data=await page.getTextContent();
+            pages.push(`--- Halaman ${pageNo} ---\n`+data.items.map(item=>item.str).join(' '));
+          }
+          text=pages.join('\n\n');
+        } else throw new Error('Format dokumen hanya PDF atau TXT.');
+        if (!text.trim()) throw new Error('Tidak ada teks yang bisa diekstrak dari dokumen.');
+        if (text.length > 90000) text=text.slice(0,90000)+'\n\n[Dokumen dipotong karena melewati batas 90.000 karakter.]';
+        state.pendingFileText=text; state.pendingFileName=file.name; renderAttachmentPreview();
+      } catch(error) { console.error(error); showToast(error.message||'Gagal membaca dokumen.'); }
+    }
+
+    async function triggerAIResponse(userPrompt, imageBase64 = null, fileText = '') {
+      state.isGenerating = true;
+      state.abortController = new AbortController();
+      updateInputControls();
+      const chat = getActiveChat();
+      if (!chat) { state.isGenerating = false; updateInputControls(); return; }
+
+      const aiMsg = {
+        id: 'msg_' + Date.now(), role: 'ai', content: '',
+        model: state.selectedModel, timestamp: getCurrentTime(), streaming: true
+      };
+      chat.messages.push(aiMsg);
+      chat.updatedAt = Date.now();
+      saveToStorage();
+      renderMessages();
+      const activeChatId = chat.id;
+
+      try {
+        await fetchGroqResponse(userPrompt, (_token, fullText) => {
+          aiMsg.content = fullText;
+          if (getActiveChat()?.id === activeChatId) {
+            const row = [...messagesInnerEl.querySelectorAll('.message-row.ai')].at(-1);
+            const bubble = row?.querySelector('.bubble');
+            if (bubble) bubble.innerHTML = parseMarkdown(fullText) + '<span class="stream-cursor">▍</span>';
+            scrollToBottom();
+          }
+        }, state.abortController.signal, imageBase64, fileText);
+        aiMsg.streaming = false;
+        if (!aiMsg.content) aiMsg.content = 'Groq tidak mengirimkan teks jawaban.';
+      } catch (error) {
+        aiMsg.streaming = false;
+        if (error.name === 'AbortError') {
+          if (!aiMsg.content) aiMsg.content = 'Generasi dihentikan.';
+        } else {
+          console.error('Groq request failed:', error);
+          aiMsg.content = aiMsg.content
+            ? `${aiMsg.content}\n\n---\n**Koneksi terputus:** ${error.message}`
+            : `**Gagal menghubungi Groq API:** ${error.message}\n\nPeriksa API key, koneksi internet, dan konfigurasi Groq.`;
+          showToast('Groq API gagal merespons');
+        }
+      } finally {
+        finalizeAiMsg(aiMsg);
+        state.abortController = null;
+        state.isGenerating = false;
+        state.typingTimeout = null;
+        state.streamFrame = null;
+        chat.updatedAt = Date.now();
+        saveToStorage();
+        updateInputControls();
+        if (getActiveChat()?.id === activeChatId) renderMessages();
+        if (chat.messages.length === 2 && !chat.titleGenerated && chat.messages[0]?.role === 'user' && chat.messages[1]?.role === 'ai') {
+          chat.titleGenerated = true;
+          saveToStorage();
+          generateChatTitle(activeChatId, chat.messages[0].content, aiMsg.content);
+        }
+      }
+    }
+
+    function stopGeneration() {
+      if (state.abortController) { state.abortController.abort(); state.abortController = null; }
+      if (state.streamFrame) { cancelAnimationFrame(state.streamFrame); state.streamFrame = null; }
+      if (state.typingTimeout) {
+        clearTimeout(state.typingTimeout);
+        state.typingTimeout = null;
+      }
+      const indicator = document.getElementById('typingIndicatorRow');
+      if (indicator) indicator.remove();
+
+      state.isGenerating = false;
+      const activeChat = getActiveChat();
+      const lastMessage = activeChat?.messages?.[activeChat.messages.length - 1];
+      if (lastMessage?.role === 'ai' && lastMessage.streaming) { lastMessage.streaming = false; saveToStorage(); renderMessages(); }
+      updateInputControls();
+      showToast('Respon AI dihentikan');
+    }
+
+    function regenerateLastResponse() {
+      if (state.isGenerating) return;
+      const chat = getActiveChat();
+      if (!chat || chat.messages.length === 0) return;
+
+      const lastAi = chat.messages[chat.messages.length - 1];
+      if (lastAi && lastAi.role === 'ai' && lastAi.content && !lastAi.streaming) {
+        state.pendingVersions = (Array.isArray(lastAi.versions) && lastAi.versions.length) ? lastAi.versions.slice() : [lastAi.content];
+      }
+      while (chat.messages.length > 0 && chat.messages[chat.messages.length - 1].role === 'ai') {
+        chat.messages.pop();
+      }
+
+      const lastUserMsg = chat.messages[chat.messages.length - 1];
+      if (!lastUserMsg) return;
+
+      saveToStorage();
+      renderMessages();
+      triggerAIResponse(lastUserMsg.content, lastUserMsg.imageData || null);
+    }
+
+    function editUserMessage(index) {
+      const chat = getActiveChat();
+      if (!chat || !chat.messages[index] || chat.messages[index].role !== 'user') return;
+      const msg = chat.messages[index];
+      chatInputEl.value = msg.content || '';
+      // Attachment binaries are deliberately not persisted in localStorage.
+      if (msg.attachmentName && !msg.imageData) showToast('Teks pesan dipulihkan. Lampiran perlu diunggah ulang.');
+      chat.messages.splice(index);
+      chat.updatedAt = Date.now();
+      saveToStorage(); renderSidebar(); renderMessages();
+      autoResizeTextarea(); chatInputEl.focus();
+    }
+
+    function updateInputControls() {
+      if (state.isGenerating) {
+        sendBtnEl.style.display = 'none';
+        stopBtnEl.style.display = 'flex';
+      } else {
+        sendBtnEl.style.display = 'flex';
+        stopBtnEl.style.display = 'none';
+      }
+    }
+
+    function scrollToBottom() {
+      messagesContainerEl.scrollTop = messagesContainerEl.scrollHeight;
+    }
+
+    /* ========================================================================
+       RENDER FUNCTIONS
+       ======================================================================== */
+    function renderSidebar() {
+      chatHistoryListEl.innerHTML = '';
+      [...state.chats].sort((a,b) => Number(!!b.isPinned)-Number(!!a.isPinned) || (b.updatedAt||0)-(a.updatedAt||0)).forEach(chat => {
+        const isActive = chat.id === state.activeChatId;
+        const item = document.createElement('div');
+        item.className = `history-item ${isActive ? 'active' : ''} ${chat.isPinned ? 'pinned' : ''}`;
+        item.onclick = () => switchChat(chat.id);
+
+        item.innerHTML = `
+          <span class="history-item-title">${escapeHtml(chat.title)}</span>
+          <div class="history-actions">
+            <button class="history-action-btn" title="Edit Judul" onclick="openRenameModal('${chat.id}', event)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <button class="history-action-btn ${chat.isPinned ? 'pinned' : ''}" title="${chat.isPinned ? 'Lepas pin' : 'Pin chat'}" onclick="togglePinChat('${chat.id}', event)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m16 3 5 5-4 1-4 5-1 5-2-2-2-2-2-2 5-1 5-4z"/><path d="m5 19 5-5"/></svg>
+            </button>
+            <button class="history-action-btn delete" title="Hapus Chat" onclick="deleteChat('${chat.id}', event)">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            </button>
+          </div>
+        `;
+        chatHistoryListEl.appendChild(item);
+      });
+    }
+
+    function togglePinChat(chatId, event) {
+      if (event) event.stopPropagation();
+      const chat = state.chats.find(item => item.id === chatId);
+      if (!chat) return;
+      chat.isPinned = !chat.isPinned;
+      chat.updatedAt = Date.now();
+      saveToStorage(); renderSidebar();
+      showToast(chat.isPinned ? 'Chat dipin' : 'Pin chat dilepas');
+    }
+
+    function renderMessages() {
+      const chat = getActiveChat();
+      if (!chat) return;
+
+      currentChatTitleEl.textContent = chat.title;
+      messagesInnerEl.innerHTML = '';
+
+      if (chat.messages.length === 0) {
+        messagesInnerEl.innerHTML = `
+          <div class="welcome-screen">
+            <div class="welcome-logo" style="overflow:hidden;padding:0;">
+              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI Logo" style="width:100%;height:100%;object-fit:cover;" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+            </div>
+            <h1 class="welcome-heading">Greeting!!! I am Nano AI</h1>
+            <p class="welcome-sub">
+              AI yg dicipatakan untuk membuat suasana hidupmu menjadi susah dan jenuh, agar hidupmu terasa lebih berat gunakan NANO AI 🗿
+            </p>
+            <div class="suggestions-grid">
+              <div class="suggestion-chip" onclick="handleSendMessage('Siapa lu?')">
+                <span class="chip-title">Siapa lu?</span>
+                <span class="chip-desc">Kenalan sama Nano AI & kreatornya</span>
+              </div>
+              <div class="suggestion-chip" onclick="handleSendMessage('Roast gw dong')">
+                <span class="chip-title">Roast gw dong</span>
+                <span class="chip-desc">Uji mental sesuai persona model</span>
+              </div>
+              <div class="suggestion-chip" onclick="handleSendMessage('Cerita joke')">
+                <span class="chip-title">Cerita joke</span>
+                <span class="chip-desc">Minta lelucon receh anti bosan</span>
+              </div>
+            </div>
+            <div class="welcome-credit">
+              Developed by <strong>YifanTzyy / YifanModss</strong> • Owner <strong>PilxTzy</strong>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      chat.messages.forEach((msg, idx) => {
+        const isLastAi = msg.role === 'ai' && idx === chat.messages.length - 1;
+        const row = document.createElement('div');
+        row.className = `message-row ${msg.role}`;
+
+        if (msg.role === 'user') {
+          row.innerHTML = `
+            <div class="bubble-wrapper">
+              <div class="bubble-meta">
+                <span>Lu</span>
+                <span>•</span>
+                <span>${msg.timestamp}</span>
+              </div>
+              <div class="bubble">${escapeHtml(msg.content).replace(/\n/g, '<br>')}${msg.imageData ? `<img class="generated-image" src="${msg.imageData}" alt="Gambar yang diupload">` : ''}${msg.attachmentName && !msg.imageData ? `<div style="font-size:11px;color:#777;margin-top:5px;">${escapeHtml(msg.attachmentName)}</div>` : ''}</div>
+              <div class="bubble-actions">
+                <button class="msg-action-btn" data-copy-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copy</button>
+                <button class="msg-action-btn" data-edit-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m14 5 5 5M4 20l4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Z"/></svg> Edit</button>
+              </div>
+            </div>
+          `;
+        } else {
+          const modelInfo = MODELS[msg.model] || MODELS.pintar;
+          row.innerHTML = `
+            <div class="ai-avatar">
+              <img src="https://raw.githubusercontent.com/yifandevv/img/refs/heads/main/nano-ai.jpg" alt="Nano AI" onerror="this.onerror=null;this.parentNode.innerHTML='N';" />
+            </div>
+            <div class="bubble-wrapper">
+              <div class="bubble-meta">
+                <span>Nano AI</span>
+                <span class="model-badge">${modelInfo.icon} ${modelInfo.name}</span>${msg.plugin ? `<span class="model-badge">Plugin: ${escapeHtml(msg.plugin)}</span>` : ''}${msg.fallback ? `<span class="model-badge">Fallback: Fast</span>` : ''}
+                <span>•</span>
+                <span>${msg.timestamp}</span>
+              </div>
+              <div class="bubble">${parseMarkdown(msg.content)}</div>
+              <div class="bubble-actions">
+                <button class="msg-action-btn" data-copy-idx="${idx}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg> Copy</button>
+                <button class="msg-action-btn" data-speak-idx="${idx}" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6M18 6a9 9 0 0 1 0 12"/></svg> Baca</button>
+                ${isLastAi ? `<button class="msg-action-btn" onclick="regenerateLastResponse()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg> Regenerate</button>` : ''}${versionNavHtml(msg, idx)}
+              </div>
+            </div>
+          `;
+        }
+
+        const copyBtn = row.querySelector(`[data-copy-idx="${idx}"]`);
+        if (copyBtn) copyBtn.addEventListener('click', () => copyToClipboard(msg.content));
+        const editBtn = row.querySelector(`[data-edit-idx="${idx}"]`);
+        if (editBtn) editBtn.addEventListener('click', () => editUserMessage(idx));
+        const speakBtn = row.querySelector(`[data-speak-idx="${idx}"]`);
+        if (speakBtn) speakBtn.addEventListener('click', () => toggleSpeech(msg.content, speakBtn));
+        messagesInnerEl.appendChild(row);
+      });
+
+      scrollToBottom();
+    }
+
+    function buildPreviewDocument(code, language) {
+      if (language === 'html') return code;
+      if (language === 'css') return `<!doctype html><html><head><meta charset="utf-8"><style>${code}</style></head><body><h2>CSS Preview</h2><p>Tambahkan elemen HTML jika diperlukan.</p></body></html>`;
+      return `<!doctype html><html><head><meta charset="utf-8"><title>JavaScript Preview</title></head><body><h2>JavaScript Preview</h2><pre id="output"></pre><scr` + `ipt>const out=document.getElementById('output');const log=console.log;console.log=(...args)=>{out.textContent+=args.join(' ')+'\n';log(...args)};try{${code}\n}catch(e){out.textContent+='Error: '+e.message}</scr` + `ipt></body></html>`;
+    }
+
+    function openLivePreview(code, language) {
+      const modal=document.getElementById('livePreviewModal');
+      const frame=document.getElementById('livePreviewFrame');
+      const html=buildPreviewDocument(code,language);
+      frame.srcdoc=html; modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+      const openBtn=document.getElementById('openPreviewTab');
+      openBtn.onclick=()=>{
+        if (state.previewBlobUrl) URL.revokeObjectURL(state.previewBlobUrl);
+        state.previewBlobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+        window.open(state.previewBlobUrl,'_blank','noopener');
+      };
+    }
+
+    function closeLivePreview() {
+      const modal=document.getElementById('livePreviewModal');
+      modal.classList.remove('open'); modal.setAttribute('aria-hidden','true');
+      document.getElementById('livePreviewFrame').srcdoc='';
+      if (state.previewBlobUrl) { URL.revokeObjectURL(state.previewBlobUrl); state.previewBlobUrl=null; }
+    }
+
+    function updateAutoplayTtsButton() {
+      const button = document.getElementById('autoplayTtsHeaderBtn');
+      if (!button) return;
+      button.setAttribute('aria-pressed', String(!!state.autoplayTts));
+      button.title = state.autoplayTts ? 'Baca otomatis aktif' : 'Baca otomatis nonaktif';
+      button.setAttribute('aria-label', button.title);
+    }
+
+    function updateSettingsMemoryInfo() {
+      const el = document.getElementById('settingsMemoryInfo');
+      if (!el) return;
+      el.textContent = state.userMemory
+        ? `Nama yang tersimpan: ${state.userMemory}`
+        : 'Belum ada nama yang disimpan dalam memori.';
+    }
+
+    function updateModelUI() {
+      const m = MODELS[state.selectedModel];
+      document.getElementById('selectedModelEmoji').innerHTML = m.icon;
+      document.getElementById('selectedModelName').textContent = m.name;
+      const shortNameEl = document.getElementById('selectedModelShort');
+      if (shortNameEl) shortNameEl.textContent = m.name.replace(/^Model\s+/i, '');
+
+      document.querySelectorAll('.model-option').forEach(opt => {
+        if (opt.dataset.model === state.selectedModel) {
+          opt.classList.add('selected');
+        } else {
+          opt.classList.remove('selected');
+        }
+      });
+    }
+
+    /* ========================================================================
+       MODALS & SIDEBAR CONTROLS
+       ======================================================================== */
+    function openAboutModal() {
+      updateModelUI();
+      updateSettingsMemoryInfo();
+      updateAutoplayTtsButton();
+      document.getElementById('aboutModal').classList.add('open');
+    }
+
+    function closeAboutModal() {
+      document.getElementById('aboutModal').classList.remove('open');
+    }
+
+    function openRenameModal(chatId, event) {
+      if (event) event.stopPropagation();
+      const chat = state.chats.find(c => c.id === chatId);
+      if (!chat) return;
+      state.renameTargetId = chatId;
+      const input = document.getElementById('renameInput');
+      input.value = chat.title;
+      document.getElementById('renameModal').classList.add('open');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function closeRenameModal() {
+      document.getElementById('renameModal').classList.remove('open');
+      state.renameTargetId = null;
+    }
+
+    function saveRenameTitle() {
+      const newTitle = document.getElementById('renameInput').value.trim();
+      if (!newTitle || !state.renameTargetId) {
+        closeRenameModal();
+        return;
+      }
+      const chat = state.chats.find(c => c.id === state.renameTargetId);
+      if (chat) {
+        chat.title = newTitle;
+        saveToStorage();
+        renderSidebar();
+        renderMessages();
+        showToast('Judul chat diperbarui');
+      }
+      closeRenameModal();
+    }
+
+    function toggleSidebar() {
+      const isMobile = window.innerWidth <= 768;
+      if (isMobile) {
+        sidebarEl.classList.toggle('mobile-open');
+        sidebarOverlayEl.classList.toggle('active');
+      } else {
+        sidebarEl.classList.toggle('collapsed');
+      }
+    }
+
+    function closeMobileSidebar() {
+      sidebarEl.classList.remove('mobile-open');
+      sidebarOverlayEl.classList.remove('active');
+    }
+
+    function autoResizeTextarea() {
+      chatInputEl.style.height = 'auto';
+      chatInputEl.style.height = Math.min(chatInputEl.scrollHeight, 140) + 'px';
+    }
+
+    /* ========================================================================
+       EVENT LISTENERS
+       ======================================================================== */
+    function bindEvents() {
+      document.addEventListener('click', (event) => {
+        const codeButton = event.target.closest('.code-copy-btn');
+        if (!codeButton) return;
+        let code = '';
+        try { code = decodeURIComponent(codeButton.dataset.code || ''); } catch (_) { code = ''; }
+        const original = codeButton.textContent;
+        const done = () => { codeButton.textContent = 'Copied!'; setTimeout(() => { codeButton.textContent = original; }, 1200); };
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(code).then(done).catch(() => { copyToClipboard(code); done(); });
+        else { copyToClipboard(code); done(); }
+      });
+      document.getElementById('newChatBtn').addEventListener('click', () => createNewChat(true));
+      document.getElementById('clearChatBtn').addEventListener('click', clearCurrentChat);
+      document.getElementById('exportChatBtn')?.addEventListener('click', exportCurrentChat);
+
+      document.getElementById('toggleSidebarBtn').addEventListener('click', toggleSidebar);
+      document.getElementById('closeSidebarMobileBtn').addEventListener('click', () => {
+        if (window.innerWidth <= 768) {
+          closeMobileSidebar();
+        } else {
+          sidebarEl.classList.add('collapsed');
+        }
+      });
+      sidebarOverlayEl.addEventListener('click', closeMobileSidebar);
+
+      currentChatTitleEl.addEventListener('click', () => {
+        if (state.activeChatId) openRenameModal(state.activeChatId);
+      });
+
+      document.getElementById('renameInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveRenameTitle();
+        if (e.key === 'Escape') closeRenameModal();
+      });
+
+      document.getElementById('aboutModal').addEventListener('click', (e) => {
+        if (e.target.id === 'aboutModal') closeAboutModal();
+      });
+      document.getElementById('renameModal').addEventListener('click', (e) => {
+        if (e.target.id === 'renameModal') closeRenameModal();
+      });
+
+      modelSelectBtnEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        modelDropdownEl.classList.toggle('open');
+      });
+
+      document.querySelectorAll('.model-option').forEach(opt => {
+        opt.addEventListener('click', () => {
+          const chosen = opt.dataset.model;
+          if (MODELS[chosen]) {
+            state.selectedModel = chosen;
+            saveToStorage();
+            updateModelUI();
+            modelDropdownEl.classList.remove('open');
+            showToast(`Beralih ke ${MODELS[chosen].name}`);
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!modelSelectBtnEl.contains(e.target) && !modelDropdownEl.contains(e.target)) {
+          modelDropdownEl.classList.remove('open');
+        }
+      });
+
+      chatInputEl.addEventListener('input', autoResizeTextarea);
+      chatInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.shiftKey)) {
+          e.preventDefault();
+          handleSendMessage();
+        }
+        // Enter biasa tetap membuat baris baru.
+      });
+
+      sendBtnEl.addEventListener('click', () => handleSendMessage());
+      stopBtnEl.addEventListener('click', stopGeneration);
+      document.getElementById('micBtn').addEventListener('click', toggleVoiceInput);
+      document.getElementById('groqModelSelect').addEventListener('change', e => {
+        const value = e.target.value;
+        if (GROQ_MODELS[value] && value !== 'vision') {
+          state.selectedGroqModel = value; saveToStorage();
+          showToast(`Model Groq: ${GROQ_MODELS[value].name}`);
+        }
+      });
+      document.getElementById('autoplayTtsHeaderBtn').addEventListener('click', () => {
+        state.autoplayTts = !state.autoplayTts;
+        saveToStorage();
+        updateAutoplayTtsButton();
+        showToast(state.autoplayTts ? 'Baca otomatis aktif' : 'Baca otomatis nonaktif');
+      });
+      document.getElementById('clearMemorySettingsBtn').addEventListener('click', () => {
+        document.getElementById('clearMemoryBtn').click();
+        updateSettingsMemoryInfo();
+      });
+      document.getElementById('autoplayTtsToggle')?.addEventListener('change', e => {
+        state.autoplayTts = e.target.checked; saveToStorage();
+        showToast(state.autoplayTts ? 'Baca otomatis aktif' : 'Baca otomatis nonaktif');
+      });
+      document.getElementById('voiceModeToggle')?.addEventListener('change', e => setVoiceMode(e.target.checked));
+      document.getElementById('promptLibraryBtn').addEventListener('click', () => document.getElementById('promptLibraryModal').classList.add('open'));
+      document.getElementById('closePromptLibrary').addEventListener('click', () => document.getElementById('promptLibraryModal').classList.remove('open'));
+      document.getElementById('promptLibraryModal').addEventListener('click', e => { if (e.target.id === 'promptLibraryModal') e.currentTarget.classList.remove('open'); });
+      document.querySelectorAll('.prompt-card').forEach(card => card.addEventListener('click', () => {
+        chatInputEl.value = card.dataset.prompt || ''; document.getElementById('promptLibraryModal').classList.remove('open');
+        autoResizeTextarea(); chatInputEl.focus();
+      }));
+      document.getElementById('clearMemoryBtn').addEventListener('click', clearUserMemory);
+      document.getElementById('imageUploadBtn').addEventListener('click',()=>document.getElementById('imageUpload').click());
+      document.getElementById('documentUploadBtn').addEventListener('click',()=>document.getElementById('documentUpload').click());
+      document.getElementById('imageUpload').addEventListener('change',e=>{readImageFile(e.target.files[0]);e.target.value='';});
+      document.getElementById('documentUpload').addEventListener('change',e=>{readDocumentFile(e.target.files[0]);e.target.value='';});
+      document.getElementById('closePreviewModal').addEventListener('click',closeLivePreview);
+      document.getElementById('livePreviewModal').addEventListener('click',e=>{if(e.target.id==='livePreviewModal')closeLivePreview();});
+      messagesInnerEl.addEventListener('click',e=>{
+        const copy=e.target.closest('.code-copy-btn');
+        if(copy){try{copyToClipboard(decodeURIComponent(copy.dataset.code||''));}catch(_){showToast('Gagal copy kode.');}return;}
+        const preview=e.target.closest('.live-preview-btn');
+        if(preview){try{openLivePreview(decodeURIComponent(preview.dataset.previewCode||''),preview.dataset.previewLang||'html');}catch(_){showToast('Gagal membuka preview.');}return;}
+        const edit=e.target.closest('[data-edit-idx]');
+        if(edit){editUserMessage(Number(edit.dataset.editIdx));return;}
+        const enhance=e.target.closest('.enhance-btn');
+        if(enhance){enhanceGeneratedImage(enhance);return;}
+      });
+    }
+
+    /* ========================================================================
+       NANO EXTRAS: pengaturan lanjutan, plugin, backup, highlight, dll.
+       ======================================================================== */
+    const SETTINGS_KEY = 'nano_ai_settings_v1';
+    const GROQ_CONTEXT_LIMIT = 131072;
+    const appSettings = {
+      temperature: 0.7, maxTokens: 0, autoFallback: true,
+      ttsVoice: '', ttsRate: 1,
+      backupDays: 7, lastBackup: 0, lastBackupPrompt: 0, installedAt: 0,
+      plugins: { waktu: true, wiki: true, cuaca: true, hitung: true },
+      customPlugins: []
+    };
+    const byId = (id) => document.getElementById(id);
+
+    function saveAppSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings)); } catch (_) {} }
+    function loadAppSettings() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        if (raw && typeof raw === 'object') {
+          Object.keys(appSettings).forEach(k => { if (k in raw && k !== 'plugins' && k !== 'customPlugins') appSettings[k] = raw[k]; });
+          if (raw.plugins && typeof raw.plugins === 'object') Object.keys(appSettings.plugins).forEach(k => { if (typeof raw.plugins[k] === 'boolean') appSettings.plugins[k] = raw.plugins[k]; });
+          if (Array.isArray(raw.customPlugins)) appSettings.customPlugins = raw.customPlugins.filter(p => p && typeof p.name === 'string' && typeof p.command === 'string' && typeof p.template === 'string').slice(0, 20);
+        }
+      } catch (_) {}
+      const t = Number(appSettings.temperature); appSettings.temperature = Number.isFinite(t) ? Math.min(1.5, Math.max(0, t)) : 0.7;
+      const mt = Math.round(Number(appSettings.maxTokens) / 512) * 512; appSettings.maxTokens = Number.isFinite(mt) ? Math.min(8192, Math.max(0, mt)) : 0;
+      const r = Number(appSettings.ttsRate); appSettings.ttsRate = Number.isFinite(r) ? Math.min(1.6, Math.max(0.6, r)) : 1;
+      appSettings.autoFallback = appSettings.autoFallback !== false;
+      appSettings.backupDays = [0, 3, 7, 14, 30].includes(Number(appSettings.backupDays)) ? Number(appSettings.backupDays) : 7;
+      if (!appSettings.installedAt) { appSettings.installedAt = Date.now(); saveAppSettings(); }
+    }
+
+    /* ---------- Syntax highlight ringan (tanpa library) ---------- */
+    const HL_ALIAS = { js:'js', javascript:'js', jsx:'js', ts:'js', typescript:'js', tsx:'js', json:'js', mjs:'js',
+      java:'c', c:'c', cpp:'c', 'c++':'c', cs:'c', csharp:'c', go:'c', rust:'c', rs:'c', php:'c', kotlin:'c', swift:'c', dart:'c',
+      py:'py', python:'py', sh:'sh', bash:'sh', shell:'sh', zsh:'sh', yaml:'sh', yml:'sh', sql:'sql',
+      css:'css', scss:'css', html:'html', xml:'html', svg:'html' };
+    const HL_KW = {
+      js: 'const let var function return if else for while do switch case break continue new class extends import export from default async await try catch finally throw typeof instanceof in of this super null undefined true false yield delete void static get set interface type enum implements public private protected readonly',
+      c: 'if else for while do switch case break continue return class struct enum interface public private protected static final void int long float double char bool boolean string new null true false this import package using namespace func fn let mut const var def val fun use pub impl trait match async await try catch throw throws extends implements',
+      py: 'def class return if elif else for while in not and or is import from as with try except finally raise lambda pass break continue None True False yield async await global nonlocal del assert',
+      sh: 'if then else elif fi for while do done case esac function in echo export cd ls cat grep sudo true false null',
+      sql: 'select from where insert into values update set delete create table drop alter add join left right inner outer on group by order having limit as and or not null primary key foreign references distinct union count sum avg min max like in is'
+    };
+    const RX_STR_C = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`/;
+    const RX_STR_PY = /"{3}[\s\S]*?"{3}|'{3}[\s\S]*?'{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/;
+    const RX_CMT = {
+      js: /\/\/[^\n]*|\/\*[\s\S]*?\*\//, c: /\/\/[^\n]*|\/\*[\s\S]*?\*\//,
+      py: /#[^\n]*/, sh: /#[^\n]*/, sql: /--[^\n]*|\/\*[\s\S]*?\*\//
+    };
+    const HL_CLASSES = { code: ['c', 's', 'n', 'k', 'f'], css: ['c', 's', 'k', 'p', 'n'], html: ['c', 't', 'a', 's', 't'] };
+    const _hlCache = {};
+    function getHl(fam) {
+      if (_hlCache[fam]) return _hlCache[fam];
+      let re;
+      if (fam === 'css') {
+        re = new RegExp('(\\/\\*[\\s\\S]*?\\*\\/)|(' + RX_STR_C.source + ')|(@[\\w-]+)|([\\w-]+(?=\\s*:))|(#[0-9a-fA-F]{3,8}\\b|\\b\\d+(?:\\.\\d+)?(?:px|em|rem|%|vh|vw|s|ms|deg)?)', 'g');
+      } else if (fam === 'html') {
+        re = new RegExp('(<!--[\\s\\S]*?-->)|(<\\/?[A-Za-z][\\w:-]*)|(\\s[\\w:@.-]+(?=\\s*=))|(=\\s*(?:"[^"]*"|\'[^\']*\'))|(\\/?>)', 'g');
+      } else {
+        const str = fam === 'py' ? RX_STR_PY : RX_STR_C;
+        const kw = HL_KW[fam].split(' ').join('|');
+        re = new RegExp('(' + RX_CMT[fam].source + ')|(' + str.source + ')|(\\b\\d+(?:\\.\\d+)?\\b)|(\\b(?:' + kw + ')\\b)|(\\b[A-Za-z_$][\\w$]*(?=\\())', fam === 'sql' ? 'gi' : 'g');
+      }
+      return (_hlCache[fam] = re);
+    }
+    function highlightCode(code, lang) {
+      const fam = HL_ALIAS[String(lang || '').toLowerCase()];
+      if (!fam || code.length > 30000) return escapeHtml(code);
+      try {
+        const re = getHl(fam); re.lastIndex = 0;
+        const classes = HL_CLASSES[fam] || HL_CLASSES.code;
+        let out = '', last = 0, m;
+        while ((m = re.exec(code))) {
+          if (m[0] === '') { re.lastIndex++; continue; }
+          out += escapeHtml(code.slice(last, m.index));
+          let gi = 1; while (gi < m.length && m[gi] === undefined) gi++;
+          out += `<span class="tok-${classes[gi - 1]}">${escapeHtml(m[0])}</span>`;
+          last = m.index + m[0].length;
+        }
+        return out + escapeHtml(code.slice(last));
+      } catch (_) { return escapeHtml(code); }
+    }
+
+    /* ---------- Aksi code block: Run JS, Download ---------- */
+    const EXT_MAP = { javascript:'js', js:'js', typescript:'ts', ts:'ts', jsx:'jsx', tsx:'tsx', python:'py', py:'py', html:'html', css:'css', json:'json',
+      bash:'sh', sh:'sh', shell:'sh', sql:'sql', java:'java', c:'c', cpp:'cpp', 'c++':'cpp', cs:'cs', csharp:'cs', go:'go', rust:'rs', rs:'rs', php:'php',
+      markdown:'md', md:'md', xml:'xml', yaml:'yml', yml:'yml', kotlin:'kt', swift:'swift', text:'txt' };
+    function downloadBlob(text, filename, type) {
+      const blob = new Blob([text], { type: type || 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+    function downloadCode(code, lang) {
+      const ext = EXT_MAP[String(lang || '').toLowerCase()] || 'txt';
+      downloadBlob(code, `NanoAI-code-${Date.now().toString(36)}.${ext}`);
+      showToast(`Kode disimpan sebagai .${ext}`);
+    }
+    function codeActionsHtml(lang, encoded, canPreview) {
+      const isJs = lang === 'javascript' || lang === 'js';
+      return `<div class="live-preview-wrap code-actions">`
+        + (canPreview ? `<button type="button" class="live-preview-btn" data-preview-lang="${lang}" data-preview-code="${encoded}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Live Preview</button>` : '')
+        + (isJs ? `<button type="button" class="code-act-btn code-run-btn" data-code="${encoded}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5v14l11-7z"/></svg> Run</button>` : '')
+        + `<button type="button" class="code-act-btn code-dl-btn" data-code="${encoded}" data-lang="${lang}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg> Download</button></div>`;
+    }
+    const WORKER_PRELUDE = 'const __s=(t,x)=>postMessage({t:t,x:String(x).slice(0,2000)});const __f=a=>{try{return typeof a==="string"?a:(JSON.stringify(a,null,1)??String(a))}catch(_){return String(a)}};'
+      + 'console.log=console.info=console.debug=(...a)=>__s("log",a.map(__f).join(" "));console.warn=(...a)=>__s("log","[warn] "+a.map(__f).join(" "));console.error=(...a)=>__s("err","Error: "+a.map(__f).join(" "));'
+      + 'self.onerror=(m)=>{__s("err","Error: "+m);return true};self.onunhandledrejection=(e)=>__s("err","Error: "+((e.reason&&e.reason.message)||e.reason));\n';
+    function runJsInline(code, outEl) {
+      outEl.classList.remove('has-error'); outEl.textContent = 'Menjalankan…';
+      const lines = []; let finished = false, worker = null, url = null, killTimer = null;
+      const finish = (note) => {
+        if (finished) return; finished = true; clearTimeout(killTimer);
+        try { worker && worker.terminate(); } catch (_) {}
+        if (url) URL.revokeObjectURL(url);
+        if (lines.some(l => /(document|window|alert|localStorage|navigator) is not defined/.test(l))) lines.push('Tip: kode ini butuh DOM browser. Pakai tombol Live Preview.');
+        outEl.textContent = (lines.join('\n') || '(tidak ada output)') + (note ? '\n' + note : '');
+        if (note || lines.some(l => l.startsWith('Error:'))) outEl.classList.add('has-error');
+      };
+      killTimer = setTimeout(() => finish('Dihentikan: lebih dari 5 detik (mungkin loop tak berujung).'), 5000);
+      try {
+        const src = WORKER_PRELUDE + 'try{(0,eval)(' + JSON.stringify(code) + ')}catch(e){__s("err","Error: "+e.message)}\nsetTimeout(function(){__s("done","")},900);';
+        url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+        worker = new Worker(url);
+        worker.onmessage = (ev) => { const d = ev.data || {}; if (d.t === 'done') finish(); else if (lines.length < 200) lines.push(d.x); };
+        worker.onerror = (ev) => { if (ev.preventDefault) ev.preventDefault(); lines.push('Error: ' + (ev.message || 'gagal menjalankan')); finish(); };
+      } catch (err) { finish('Browser tidak bisa menjalankan kode di sini: ' + err.message); }
+    }
+
+    /* ---------- Versi jawaban (regenerate) ---------- */
+    function versionNavHtml(msg, idx) {
+      if (!Array.isArray(msg.versions) || msg.versions.length < 2) return '';
+      const total = msg.versions.length;
+      const i = Math.min(Math.max(Number.isInteger(msg.vIndex) ? msg.vIndex : total - 1, 0), total - 1);
+      return `<span class="ver-nav"><button type="button" data-ver-prev="${idx}" aria-label="Versi sebelumnya" ${i === 0 ? 'disabled' : ''}>‹</button><span>${i + 1}/${total}</span><button type="button" data-ver-next="${idx}" aria-label="Versi berikutnya" ${i === total - 1 ? 'disabled' : ''}>›</button></span>`;
+    }
+    function finalizeAiMsg(aiMsg) {
+      if (state.pluginUsed) aiMsg.plugin = state.pluginUsed;
+      if (state.fallbackUsed) aiMsg.fallback = true;
+      state.pluginUsed = null; state.fallbackUsed = false;
+      if (state.pendingVersions) {
+        const prev = state.pendingVersions.slice(-7); state.pendingVersions = null;
+        if (aiMsg.content) { aiMsg.versions = [...prev, aiMsg.content]; aiMsg.vIndex = aiMsg.versions.length - 1; }
+      }
+    }
+    function onNanoMessageClick(e) {
+      const run = e.target.closest('.code-run-btn');
+      if (run) {
+        const wrap = run.closest('.code-block-wrap'); if (!wrap) return;
+        let out = wrap.querySelector('.code-run-output');
+        if (!out) { out = document.createElement('div'); out.className = 'code-run-output'; wrap.appendChild(out); }
+        runJsInline(decodeURIComponent(run.dataset.code || ''), out); return;
+      }
+      const dl = e.target.closest('.code-dl-btn');
+      if (dl) { downloadCode(decodeURIComponent(dl.dataset.code || ''), dl.dataset.lang); return; }
+      const nav = e.target.closest('[data-ver-prev],[data-ver-next]');
+      if (nav && !state.isGenerating) {
+        const chat = getActiveChat(); if (!chat) return;
+        const idx = Number(nav.dataset.verPrev ?? nav.dataset.verNext);
+        const msg = chat.messages[idx]; if (!msg || !Array.isArray(msg.versions)) return;
+        const cur = Number.isInteger(msg.vIndex) ? msg.vIndex : msg.versions.length - 1;
+        const next = Math.min(Math.max(cur + (nav.dataset.verNext !== undefined ? 1 : -1), 0), msg.versions.length - 1);
+        msg.vIndex = next; msg.content = msg.versions[next];
+        saveToStorage(); renderMessages();
+      }
+    }
+
+    /* ---------- Error Groq yang ramah + token ---------- */
+    function friendlyGroqError(status, detail) {
+      const d = detail ? ` (${detail})` : '';
+      if (status === 401) return `Key Groq di server ditolak (401). Cek environment variable GROQ_API_KEY di Vercel.${d}`;
+      if (status === 403) return `Akses ditolak (403). Pastikan alamat web ini terdaftar di ALLOWED_ORIGINS (environment variable Vercel).${d}`;
+      if (status === 404) return `Model tidak ditemukan/tersedia (404). Coba pilih model Groq lain di Pengaturan.${d}`;
+      if (status === 413) return `Percakapan atau dokumen terlalu panjang (413). Mulai chat baru atau pakai dokumen yang lebih pendek.${d}`;
+      if (status === 429) return `Kena rate limit Groq (429). Tunggu sebentar lalu coba lagi, atau pindah ke model Fast.${d}`;
+      if (status >= 500) return `Server Groq lagi bermasalah (${status}). Coba lagi beberapa saat.${d}`;
+      return `Permintaan ditolak Groq (${status}).${d}`;
+    }
+    function estimateTokens(text) { return Math.ceil(String(text || '').length / 3.8); }
+    function updateTokenIndicator() {
+      const el = byId('tokenIndicator'); if (!el) return;
+      const chat = getActiveChat();
+      let total = estimateTokens(getPersonaSystemPrompt(state.selectedModel));
+      if (chat) chat.messages.forEach(m => { if (typeof m.content === 'string' && (m.role === 'user' || m.role === 'ai')) total += estimateTokens(m.content) + 4; });
+      const typed = estimateTokens(chatInputEl.value) + estimateTokens(state.pendingFileText || '');
+      total += typed;
+      const pct = total / GROQ_CONTEXT_LIMIT * 100;
+      const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' rb' : String(n);
+      el.className = 'token-indicator' + (pct > 85 ? ' danger' : pct > 60 ? ' warn' : '');
+      el.innerHTML = `<span>≈ ${fmt(total)} token konteks</span><span>${pct.toFixed(pct < 10 ? 1 : 0)}% dari ${fmt(GROQ_CONTEXT_LIMIT)}${typed ? ` · ketikan ≈ ${fmt(typed)}` : ''}</span>`;
+    }
+    (function wrapForTokens() {
+      const rm = renderMessages; renderMessages = function () { const r = rm.apply(this, arguments); try { updateTokenIndicator(); } catch (_) {} return r; };
+      const ra = renderAttachmentPreview; renderAttachmentPreview = function () { const r = ra.apply(this, arguments); try { updateTokenIndicator(); } catch (_) {} return r; };
+    })();
+
+    /* ---------- TTS prefs ---------- */
+    function applyTtsPrefs(utt) {
+      utt.rate = appSettings.ttsRate || 1;
+      if (appSettings.ttsVoice && 'speechSynthesis' in window) {
+        const v = (speechSynthesis.getVoices() || []).find(x => x.voiceURI === appSettings.ttsVoice || x.name === appSettings.ttsVoice);
+        if (v) { utt.voice = v; utt.lang = v.lang; }
+      }
+    }
+    function populateVoiceSelect() {
+      const sel = byId('setTtsVoice'); if (!sel || !('speechSynthesis' in window)) return;
+      const voices = [...speechSynthesis.getVoices()].sort((a, b) => (b.lang.startsWith('id') - a.lang.startsWith('id')) || a.name.localeCompare(b.name));
+      sel.innerHTML = '<option value="">Otomatis (bahasa Indonesia)</option>' + voices.map(v => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`).join('');
+      sel.value = appSettings.ttsVoice || '';
+    }
+
+    /* ---------- Plugin ---------- */
+    const WMO_TEXT = { 0:'cerah', 1:'cerah berawan', 2:'berawan sebagian', 3:'mendung', 45:'berkabut', 48:'kabut beku', 51:'gerimis ringan', 53:'gerimis', 55:'gerimis lebat', 61:'hujan ringan', 63:'hujan sedang', 65:'hujan lebat', 71:'salju ringan', 73:'salju', 75:'salju lebat', 80:'hujan lokal ringan', 81:'hujan lokal sedang', 82:'hujan lokal deras', 95:'badai petir', 96:'badai petir + es', 99:'badai petir + es lebat' };
+    const BUILTIN_PLUGINS = [
+      { id: 'waktu', name: 'Waktu & Tanggal', desc: 'AI selalu tahu tanggal dan jam sekarang.', command: null, usage: '' },
+      { id: 'wiki', name: 'Wikipedia', desc: '/wiki <topik> : ringkasan dari Wikipedia Indonesia.', command: 'wiki', usage: '/wiki Candi Borobudur' },
+      { id: 'cuaca', name: 'Cuaca', desc: '/cuaca <kota> : cuaca terkini dan 3 hari (Open-Meteo).', command: 'cuaca', usage: '/cuaca Padang' },
+      { id: 'hitung', name: 'Kalkulator', desc: '/hitung <ekspresi> : hitung presisi, mis. /hitung (12+8)*3^2', command: 'hitung', usage: '/hitung (12+8)*3^2' }
+    ];
+    const PLUGIN_RUNNERS = {
+      wiki: async (arg, signal) => {
+        const url = `https://id.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(arg)}&gsrlimit=1&prop=extracts%7Cinfo&inprop=url&exintro=1&explaintext=1&exchars=1500&format=json&origin=*`;
+        const j = await (await fetch(url, { signal })).json();
+        const page = j?.query?.pages && Object.values(j.query.pages)[0];
+        if (!page || !page.extract) throw new Error(`artikel "${arg}" tidak ditemukan`);
+        return `Wikipedia (${page.title}): ${page.extract}\nSumber: ${page.fullurl || ''}`;
+      },
+      cuaca: async (arg, signal) => {
+        const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(arg)}&count=1&language=id&format=json`, { signal })).json();
+        const loc = g?.results?.[0]; if (!loc) throw new Error(`kota "${arg}" tidak ditemukan`);
+        const wurl = `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`;
+        const w = await (await fetch(wurl, { signal })).json();
+        const c = w.current, d = w.daily; if (!c || !d) throw new Error('data cuaca kosong');
+        const wm = (code) => WMO_TEXT[code] || `kode ${code}`;
+        const days = d.time.map((t, i) => `${t}: ${wm(d.weather_code[i])}, ${d.temperature_2m_min[i]} sampai ${d.temperature_2m_max[i]}°C, peluang hujan ${d.precipitation_probability_max[i] ?? '?'}%`).join('\n');
+        return `Cuaca ${loc.name}${loc.admin1 ? ', ' + loc.admin1 : ''}${loc.country ? ', ' + loc.country : ''} (Open-Meteo)\nSekarang: ${wm(c.weather_code)}, ${c.temperature_2m}°C (terasa ${c.apparent_temperature}°C), lembap ${c.relative_humidity_2m}%, angin ${c.wind_speed_10m} km/jam, hujan ${c.precipitation} mm\nPrakiraan:\n${days}`;
+      },
+      hitung: async (arg) => {
+        const expr = arg.replace(/,/g, '.').replace(/\^/g, '**').replace(/×/g, '*').replace(/÷/g, '/').replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)');
+        if (!/^[\d+\-*/().\s]+$/.test(expr)) throw new Error('ekspresi hanya boleh angka dan + - * / ^ % ( )');
+        if (expr.length > 200) throw new Error('ekspresi terlalu panjang');
+        const val = Function('"use strict";return (' + expr + ')')();
+        if (typeof val !== 'number' || !Number.isFinite(val)) throw new Error('hasil tidak valid');
+        return `Ekspresi: ${arg}\nHasil: ${val}`;
+      }
+    };
+    async function applyPlugins(userPrompt, signal) {
+      const out = { system: '', prompt: userPrompt, label: null };
+      if (appSettings.plugins.waktu) {
+        let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch (_) {}
+        out.system += `\n\n[Info waktu saat ini] ${new Date().toLocaleString('id-ID', { dateStyle: 'full', timeStyle: 'short' })}${tz ? ` (zona ${tz})` : ''}.`;
+      }
+      const m = String(userPrompt).match(/^\/([a-z0-9_-]+)\s*([\s\S]*)$/i);
+      if (!m) return out;
+      const cmd = m[1].toLowerCase(), arg = m[2].trim();
+      const custom = appSettings.customPlugins.find(p => p.enabled !== false && p.command.toLowerCase() === cmd);
+      if (custom) {
+        out.prompt = custom.template.includes('{{input}}') ? custom.template.replace(/\{\{input\}\}/g, arg) : `${custom.template}\n\n${arg}`;
+        out.label = custom.name; return out;
+      }
+      const plugin = BUILTIN_PLUGINS.find(p => p.command === cmd && appSettings.plugins[p.id]);
+      if (!plugin) return out;
+      out.label = plugin.name;
+      if (!arg) { out.prompt = `Pengguna mengetik /${cmd} tanpa isi. Jelaskan singkat cara pakainya, contoh: ${plugin.usage}`; return out; }
+      let ctx;
+      try { ctx = await PLUGIN_RUNNERS[cmd](arg, signal); }
+      catch (e) {
+        if (e.name === 'AbortError') throw e;
+        ctx = `Plugin gagal dijalankan: ${e.message}. Beri tahu pengguna dengan singkat dan jangan mengarang datanya.`;
+      }
+      out.prompt = `Pengguna meminta info "${arg}" lewat plugin /${cmd}. Jawab berdasarkan data berikut, jangan mengarang di luar data, dan sebut sumbernya bila ada:\n\n${ctx}`;
+      return out;
+    }
+    function renderPluginList() {
+      const box = byId('pluginList'); if (!box) return;
+      const rows = BUILTIN_PLUGINS.map(p => `<label class="setting-toggle plugin-row"><span><strong>${escapeHtml(p.name)}</strong><small>${escapeHtml(p.desc)}</small></span><input type="checkbox" data-plg="${p.id}" ${appSettings.plugins[p.id] ? 'checked' : ''}></label>`);
+      const custom = appSettings.customPlugins.map((p, i) => `<div class="setting-toggle plugin-row"><span><strong>/${escapeHtml(p.command)} · ${escapeHtml(p.name)}</strong><small>${escapeHtml(p.template.slice(0, 90))}${p.template.length > 90 ? '…' : ''}</small></span><span class="plugin-actions"><input type="checkbox" data-cplg="${i}" ${p.enabled !== false ? 'checked' : ''}><button type="button" class="settings-btn" data-cplg-del="${i}">Hapus</button></span></div>`);
+      box.innerHTML = rows.concat(custom).join('');
+    }
+    function addCustomPlugin() {
+      const name = byId('plgName').value.trim(), cmd = byId('plgCmd').value.trim().replace(/^\//, '').toLowerCase(), tpl = byId('plgTpl').value.trim();
+      if (!name || !cmd || !tpl) return showToast('Isi nama, perintah, dan template dulu.');
+      if (!/^[a-z0-9_-]{2,20}$/.test(cmd)) return showToast('Perintah: 2-20 karakter (huruf, angka, - atau _).');
+      if (BUILTIN_PLUGINS.some(p => p.command === cmd) || appSettings.customPlugins.some(p => p.command === cmd)) return showToast('Perintah itu sudah dipakai.');
+      if (tpl.length > 1500) return showToast('Template maksimal 1500 karakter.');
+      if (appSettings.customPlugins.length >= 20) return showToast('Maksimal 20 plugin kustom.');
+      appSettings.customPlugins.push({ name: name.slice(0, 30), command: cmd, template: tpl, enabled: true });
+      saveAppSettings(); renderPluginList();
+      byId('plgName').value = ''; byId('plgCmd').value = ''; byId('plgTpl').value = '';
+      showToast(`Plugin /${cmd} ditambahkan`);
+    }
+
+    /* ---------- Backup & pemulihan ---------- */
+    const pad2 = (n) => String(n).padStart(2, '0');
+    function updateBackupInfo() {
+      const el = byId('backupInfo'); if (!el) return;
+      const n = state.chats.filter(c => c.messages && c.messages.length).length;
+      el.textContent = `${n} chat tersimpan di browser. ` + (appSettings.lastBackup ? `Backup terakhir: ${new Date(appSettings.lastBackup).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}.` : 'Belum pernah backup.');
+    }
+    function exportAllChats() {
+      const chats = state.chats.filter(c => c.messages && c.messages.length);
+      if (!chats.length) return showToast('Belum ada chat untuk di-backup');
+      const payload = { app: 'NanoAI', version: 1, exportedAt: new Date().toISOString(), chats };
+      const d = new Date();
+      downloadBlob(JSON.stringify(payload, (k, v) => k === 'imageData' ? undefined : v, 2), `NanoAI-backup-${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.json`, 'application/json');
+      appSettings.lastBackup = Date.now(); saveAppSettings(); updateBackupInfo(); hideBackupBanner();
+      showToast(`Backup ${chats.length} chat tersimpan`);
+    }
+    function importBackupFile(file) {
+      if (!file) return;
+      if (file.size > 30 * 1024 * 1024) return showToast('File backup terlalu besar (maks 30 MB).');
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const list = Array.isArray(data) ? data : data.chats;
+          if (!Array.isArray(list)) throw new Error('Format backup tidak dikenali');
+          const ids = new Set(state.chats.map(c => c.id));
+          let added = 0, skipped = 0;
+          list.forEach(c => {
+            if (!c || typeof c !== 'object' || !Array.isArray(c.messages)) return;
+            if (c.id && ids.has(c.id)) { skipped++; return; }
+            const msgs = c.messages.filter(m => m && (m.role === 'user' || m.role === 'ai') && typeof m.content === 'string').map(m => {
+              const o = { id: String(m.id || generateId()), role: m.role, content: m.content, model: MODELS[m.model] ? m.model : 'pintar', timestamp: String(m.timestamp || ''), attachmentName: String(m.attachmentName || '') };
+              if (typeof m.plugin === 'string') o.plugin = m.plugin;
+              if (Array.isArray(m.versions)) { o.versions = m.versions.filter(v => typeof v === 'string').slice(-8); if (Number.isInteger(m.vIndex)) o.vIndex = m.vIndex; }
+              return o;
+            });
+            if (!msgs.length) return;
+            const id = c.id ? String(c.id) : generateId(); ids.add(id);
+            state.chats.push({ id, title: String(c.title || 'Obrolan Baru').slice(0, 80), messages: msgs, createdAt: Number(c.createdAt) || Date.now(), updatedAt: Number(c.updatedAt) || Date.now(), isPinned: !!c.isPinned, titleGenerated: true });
+            added++;
+          });
+          if (!added) return showToast(skipped ? 'Semua chat di file itu sudah ada.' : 'Tidak ada chat valid di file itu.');
+          saveToStorage(); renderSidebar(); renderMessages(); updateBackupInfo();
+          showToast(`Dipulihkan ${added} chat${skipped ? `, ${skipped} dilewati (sudah ada)` : ''}`);
+        } catch (e) { showToast('Gagal membaca backup: ' + e.message); }
+      };
+      reader.onerror = () => showToast('Gagal membaca file.');
+      reader.readAsText(file);
+    }
+    function hideBackupBanner() { const b = byId('backupBanner'); if (b) b.classList.remove('show'); }
+    function maybeShowBackupBanner() {
+      const days = Number(appSettings.backupDays) || 0; if (!days) return;
+      if (!state.chats.some(c => c.messages && c.messages.length >= 2)) return;
+      const ref = Math.max(appSettings.lastBackup || 0, appSettings.installedAt || 0);
+      const age = Date.now() - ref;
+      if (age < days * 864e5 || Date.now() - (appSettings.lastBackupPrompt || 0) < 864e5) return;
+      let b = byId('backupBanner');
+      if (!b) {
+        b = document.createElement('div'); b.id = 'backupBanner'; b.className = 'backup-banner'; b.setAttribute('role', 'status');
+        b.innerHTML = '<span id="backupBannerText"></span><button id="backupBannerNow" type="button" class="settings-btn">Backup sekarang</button><button id="backupBannerLater" type="button" class="settings-btn">Nanti</button>';
+        document.body.appendChild(b);
+        byId('backupBannerNow').addEventListener('click', exportAllChats);
+        byId('backupBannerLater').addEventListener('click', () => { appSettings.lastBackupPrompt = Date.now(); saveAppSettings(); hideBackupBanner(); });
+      }
+      byId('backupBannerText').textContent = `Udah ${Math.floor(age / 864e5)} hari belum backup. Simpan chat lu biar aman.`;
+      b.classList.add('show');
+    }
+
+    /* ---------- PWA / install ---------- */
+    let deferredInstall = null;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; updateInstallHint(); });
+    window.addEventListener('appinstalled', () => { deferredInstall = null; updateInstallHint(); showToast('Nano AI terpasang'); });
+    function updateInstallHint() {
+      const el = byId('installHint'); if (!el) return;
+      const standalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+      const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      let t;
+      if (standalone) t = 'Nano AI sudah berjalan sebagai aplikasi.';
+      else if (deferredInstall) t = 'Siap dipasang. Klik tombol Install di atas.';
+      else if (location.protocol === 'file:') t = 'Install butuh file di-host lewat HTTPS (mis. GitHub Pages) dan tidak bisa dari file lokal.';
+      else if (ios) t = 'Di iPhone/iPad: Safari, tombol Share, lalu "Add to Home Screen".';
+      else t = 'Kalau tombol Install gak muncul: menu browser (⋮), lalu "Install app" / "Tambahkan ke layar utama".';
+      el.textContent = t;
+    }
+    async function installApp() {
+      if (!deferredInstall) { updateInstallHint(); return showToast(byId('installHint').textContent); }
+      deferredInstall.prompt();
+      try { await deferredInstall.userChoice; } catch (_) {}
+      deferredInstall = null; updateInstallHint();
+    }
+
+    /* ---------- Drag & drop file ---------- */
+    function initDragDrop() {
+      const area = document.querySelector('.main-area'), ov = byId('dropOverlay'); if (!area || !ov) return;
+      let depth = 0;
+      const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      area.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; ov.classList.add('show'); });
+      area.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+      area.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) ov.classList.remove('show'); });
+      area.addEventListener('drop', (e) => {
+        if (!hasFiles(e)) return; e.preventDefault(); depth = 0; ov.classList.remove('show');
+        const files = e.dataTransfer.files; if (!files || !files.length) return;
+        if (files.length > 1) showToast('Cuma 1 file yang diproses, sisanya diabaikan.');
+        const f = files[0];
+        if (f.type.startsWith('image/')) readImageFile(f); else readDocumentFile(f);
+      });
+      window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+    }
+
+    /* ---------- Binding UI pengaturan ---------- */
+    function bindSettingsUI() {
+      const t = byId('setTemp'), tv = byId('setTempVal');
+      t.value = appSettings.temperature; tv.textContent = appSettings.temperature.toFixed(1);
+      t.addEventListener('input', () => { appSettings.temperature = Number(t.value); tv.textContent = Number(t.value).toFixed(1); saveAppSettings(); });
+      const m = byId('setMaxTok'), mv = byId('setMaxTokVal');
+      const showMax = () => { mv.textContent = appSettings.maxTokens ? String(appSettings.maxTokens) : 'Auto'; };
+      m.value = Math.round(appSettings.maxTokens / 512); showMax();
+      m.addEventListener('input', () => { appSettings.maxTokens = Number(m.value) * 512; showMax(); saveAppSettings(); });
+      const fb = byId('setFallback'); fb.checked = appSettings.autoFallback;
+      fb.addEventListener('change', () => { appSettings.autoFallback = fb.checked; saveAppSettings(); });
+
+      const vs = byId('setTtsVoice'), rate = byId('setTtsRate'), rv = byId('setTtsRateVal');
+      rate.value = appSettings.ttsRate; rv.textContent = appSettings.ttsRate.toFixed(1) + 'x';
+      vs.addEventListener('change', () => { appSettings.ttsVoice = vs.value; saveAppSettings(); });
+      rate.addEventListener('input', () => { appSettings.ttsRate = Number(rate.value); rv.textContent = Number(rate.value).toFixed(1) + 'x'; saveAppSettings(); });
+      byId('setTtsTest').addEventListener('click', () => toggleSpeech('Halo, ini suara Nano AI. Gimana, udah enak didengar?', null));
+      if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', populateVoiceSelect);
+
+      const box = byId('pluginList');
+      box.addEventListener('change', (e) => {
+        const b = e.target.closest('[data-plg]'), c = e.target.closest('[data-cplg]');
+        if (b) { appSettings.plugins[b.dataset.plg] = b.checked; saveAppSettings(); }
+        else if (c) { const p = appSettings.customPlugins[Number(c.dataset.cplg)]; if (p) { p.enabled = c.checked; saveAppSettings(); } }
+      });
+      box.addEventListener('click', (e) => {
+        const d = e.target.closest('[data-cplg-del]'); if (!d) return;
+        appSettings.customPlugins.splice(Number(d.dataset.cplgDel), 1); saveAppSettings(); renderPluginList();
+      });
+      byId('plgAdd').addEventListener('click', addCustomPlugin);
+
+      byId('backupNowBtn').addEventListener('click', exportAllChats);
+      byId('restoreBtn').addEventListener('click', () => byId('restoreFile').click());
+      byId('restoreFile').addEventListener('change', (e) => { importBackupFile(e.target.files[0]); e.target.value = ''; });
+      const bd = byId('backupDays'); bd.value = String(appSettings.backupDays);
+      bd.addEventListener('change', () => { appSettings.backupDays = Number(bd.value); saveAppSettings(); });
+      byId('installAppBtn').addEventListener('click', installApp);
+
+      const fsBtn = byId('fullscreenPreviewBtn');
+      if (fsBtn) {
+        if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) fsBtn.style.display = 'none';
+        fsBtn.addEventListener('click', () => { const f = byId('livePreviewFrame'); (f.requestFullscreen || f.webkitRequestFullscreen)?.call(f); });
+      }
+    }
+
+    function initNanoExtras() {
+      loadAppSettings();
+      bindSettingsUI(); renderPluginList(); updateBackupInfo(); populateVoiceSelect(); updateInstallHint();
+      initDragDrop();
+      chatInputEl.addEventListener('input', updateTokenIndicator);
+      messagesInnerEl.addEventListener('click', onNanoMessageClick);
+      updateTokenIndicator();
+      setTimeout(maybeShowBackupBanner, 2500);
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
