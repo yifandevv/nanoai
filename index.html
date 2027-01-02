@@ -1770,11 +1770,6 @@
       font-size: 11.5px; color: #d4d4d8;
     }
     .project-active-banner[hidden] { display: none; }
-    .compact-btn {
-      background: transparent; border: 1px solid #333; color: #bbb;
-      border-radius: 5px; padding: 1px 7px; font-size: 10px; cursor: pointer; margin-left: 6px;
-    }
-    .compact-btn:hover { background: #1f1f1f; color: #fff; }
 
     @media (max-width: 900px) {
       .artifacts-panel.open {
@@ -2169,6 +2164,18 @@
       cursor: not-allowed;
       transform: none;
     }
+
+    /* ==== Batas token ==== */
+    .quota-bar { max-width:760px; margin:6px auto 0; padding:0 4px; }
+    .quota-head { display:flex; justify-content:space-between; gap:8px; font-size:10.5px; color:var(--text-muted); }
+    .quota-head b { font-weight:600; color:#ddd; }
+    .quota-track { height:4px; margin-top:4px; background:#1c1c1c; border-radius:999px; overflow:hidden; }
+    .quota-fill { height:100%; width:0; background:#8fd19e; border-radius:999px; transition:width .3s ease; }
+    .quota-bar.warn .quota-fill { background:#f0b27a; }
+    .quota-bar.locked .quota-fill { background:#ff8a8a; }
+    .quota-bar.locked .quota-head, .quota-bar.locked .quota-head b { color:#ff9a9a; }
+    body.quota-locked .btn-send { opacity:.4; }
+    .continue-btn:disabled { opacity:.5; cursor:not-allowed; }
 </style>
 </head>
 <body>
@@ -2256,11 +2263,6 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           </button>
         </div>
-        <div class="token-limit-card" id="tokenLimitCard">
-          <div class="token-limit-top"><strong>Batas penggunaan AI</strong><span id="tokenLimitPercent">0%</span></div>
-          <div class="token-limit-track"><div class="token-limit-fill" id="tokenLimitFill"></div></div>
-          <div class="token-limit-meta"><span id="tokenLimitUsed">0 / 10.000 token</span><span id="tokenLimitReset">Reset otomatis 1 jam</span></div>
-        </div>
         <div id="memoryIndicator" class="memory-indicator"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-1 5 3 3 0 0 0 2 5h2V4Zm6 0a3 3 0 0 1 3 3v1a3 3 0 0 1 1 5 3 3 0 0 1-2 5h-2V4Z"/></svg> Memori: belum aktif</div>
         <button id="clearMemoryBtn" class="memory-clear-btn" type="button">Hapus Memori</button>
         <div class="credit-box">
@@ -2320,7 +2322,6 @@
             <svg class="tts-icon-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
             <svg class="tts-icon-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>
           </button>
-          <button id="openVideoStudioBtn" class="header-icon-toggle" type="button" title="NanoAi Studio · Render MP4" aria-label="Buka NanoAi Studio" style="font-size:12px;font-weight:700;width:auto;padding:0 9px;">Studio</button>
           <button id="exportChatBtn" class="header-icon-toggle" type="button" title="Export chat (.md)" aria-label="Export chat ke file Markdown">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
           </button>
@@ -2371,7 +2372,10 @@
           </button>
           </div>
         </div>
-        <div id="tokenIndicator" class="token-indicator" aria-live="off"></div>
+        <div id="quotaBar" class="quota-bar" role="status" aria-live="polite">
+          <div class="quota-head"><span>Batas penggunaan <b id="quotaPct">0%</b></span><span id="quotaSub"></span></div>
+          <div class="quota-track"><div id="quotaFill" class="quota-fill"></div></div>
+        </div>
         <div class="input-hint">
           NanoAi Engine • Klik ikon colokan atau ketik / untuk menu Plugin & Skill.
         </div>
@@ -2484,7 +2488,6 @@
         </div>
         <label class="setting-toggle"><span>AI tetap mengingat file lampiran pada pertanyaan lanjutan</span><input id="setKeepFileCtx" type="checkbox" checked></label>
         <label class="setting-toggle"><span>Auto Tool Calling (AI otomatis pakai waktu, kalkulator, wiki, cuaca, baca link)</span><input id="setAutoTools" type="checkbox" checked></label>
-        <label class="setting-toggle"><span>Auto-Compact dinonaktifkan pada mode batas token 10.000</span><input id="setAutoCompact" type="checkbox" checked></label>
         <label class="setting-toggle"><span>Buka Artifacts otomatis saat AI membuat kode / HTML panjang</span><input id="setAutoArtifacts" type="checkbox" checked></label>
       </section>
 
@@ -2685,22 +2688,6 @@
       </div>
     </div>
   </div>
-
-  <section id="videoStudioModal" class="video-studio-modal" aria-hidden="true">
-    <div class="video-studio-shell">
-      <div class="video-studio-head"><h2>NanoAi Studio · HTML to MP4</h2><button id="closeVideoStudioBtn" type="button">✕ Tutup</button></div>
-      <div class="video-studio-grid">
-        <div class="video-studio-editor"><strong>Source HTML / CSS / JavaScript</strong>
-          <textarea id="videoStudioCode" spellcheck="false"></textarea>
-          <div class="video-studio-actions"><button id="studioPreviewBtn" type="button">Jalankan Preview</button><button id="studioRenderBtn" class="primary" type="button">Render MP4</button></div>
-        </div>
-        <div><strong>Preview Scene</strong><iframe id="videoStudioFrame" class="video-studio-preview" sandbox="allow-scripts allow-same-origin"></iframe>
-          <video id="videoStudioResult" class="video-studio-result" controls playsinline hidden></video>
-        </div>
-      </div>
-      <div class="video-studio-meta"><div id="videoStudioStatus">Siap. Tulis HTML animasi, jalankan preview, lalu render MP4.</div><div class="video-studio-progress"><span id="videoStudioProgress"></span></div><div class="video-studio-actions"><a id="videoStudioDownload" download="nanoai-render.mp4" style="display:none;color:#fff;text-decoration:underline;align-self:center;">Download MP4</a></div><p class="video-studio-note">Renderer merekam tampilan HTML melalui screenshot frame browser, lalu mengonversinya ke MP4 memakai FFmpeg.wasm. Render panjang atau resolusi besar membutuhkan RAM dan CPU lebih tinggi. Library FFmpeg dimuat dari CDN saat pertama kali render.</p></div>
-    </div>
-  </section>
   <div id="livePreviewModal" class="preview-modal" aria-hidden="true">
     <div class="preview-toolbar"><strong>Live Preview</strong><div style="display:flex;gap:8px;align-items:center;"><button id="fullscreenPreviewBtn" type="button">Layar Penuh</button><button id="openPreviewTab" type="button">Buka di Tab Baru</button><button id="closePreviewModal" type="button">✕ Tutup</button></div></div>
     <iframe id="livePreviewFrame" class="preview-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
@@ -2815,6 +2802,7 @@
       renderMessages();
       bindEvents();
       initNanoExtras();
+      initTokenQuota();
 
       // Loading tetap tampil sampai pengguna menekan tombol "Lewatkan".
       // Tidak ada timer otomatis untuk menutup loading screen.
@@ -3444,7 +3432,11 @@
       const toolsUsed = [];
       for (let round = 0; round < 3; round++) {
         const res = await runTurn(loopMsgs, useTools && round < 2);
-        if (res.usage) { lastUsage = res.usage; totalUsageForTurn += Number(res.usage.total_tokens) || ((Number(res.usage.prompt_tokens) || 0) + (Number(res.usage.completion_tokens) || 0)); }
+        if (res.usage) {
+          lastUsage = res.usage;
+          totalUsageForTurn += Number(res.usage.completion_tokens) || 0; // hanya token jawaban (termasuk reasoning), bukan riwayat yang dikirim ulang
+          state.lastTurnTokens = totalUsageForTurn;
+        }
         if (res.finishReason) lastFinishReason = res.finishReason;
         if (res.thinking) finalThinking += (finalThinking ? '\n' : '') + res.thinking;
         if (!res.toolCalls.length) {
@@ -3559,58 +3551,6 @@
       }
     }
 
-
-    const TOKEN_LIMIT = 10000;
-    const TOKEN_RESET_MS = 60 * 60 * 1000;
-    function saveTokenLimitState() {
-      localStorage.setItem('nanoai_token_usage', String(state.tokenUsage || 0));
-      localStorage.setItem('nanoai_token_reset_at', String(state.tokenResetAt || 0));
-    }
-    function refreshTokenWindow() {
-      if (state.tokenResetAt > 0 && Date.now() >= state.tokenResetAt) {
-        state.tokenUsage = 0; state.tokenResetAt = -1; saveTokenLimitState();
-      }
-      return state.tokenUsage >= TOKEN_LIMIT && state.tokenResetAt > Date.now();
-    }
-    function formatTokenCountdown(ms) {
-      const sec = Math.max(0, Math.ceil(ms / 1000));
-      return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(n => String(n).padStart(2,'0')).join(':');
-    }
-    function updateTokenLimitUI() {
-      const used = Math.min(TOKEN_LIMIT, Math.max(0, Number(state.tokenUsage) || 0));
-      const pct = Math.min(100, used / TOKEN_LIMIT * 100);
-      const card = byId('tokenLimitCard'), fill = byId('tokenLimitFill');
-      if (byId('tokenLimitPercent')) byId('tokenLimitPercent').textContent = `${Math.floor(pct)}%`;
-      if (byId('tokenLimitUsed')) byId('tokenLimitUsed').textContent = `${used.toLocaleString('id-ID')} / 10.000 token`;
-      if (fill) fill.style.width = `${pct}%`;
-      const locked = refreshTokenWindow();
-      if (card) card.classList.toggle('locked', locked);
-      const overlay = byId('tokenLimitOverlay');
-      if (overlay) overlay.classList.toggle('open', locked || state.tokenResetAt === -1);
-      if (byId('tokenLimitReset')) byId('tokenLimitReset').textContent = locked ? `Reset ${formatTokenCountdown(state.tokenResetAt - Date.now())}` : (state.tokenResetAt === -1 ? 'Siap dilanjutkan' : 'Reset otomatis 1 jam');
-      if (byId('tokenLimitCountdown')) byId('tokenLimitCountdown').textContent = locked ? formatTokenCountdown(state.tokenResetAt - Date.now()) : '00:00:00';
-      const btn = byId('tokenLimitContinue');
-      if (btn) { btn.disabled = locked; btn.textContent = locked ? 'Lanjutkan' : 'Lanjutkan'; }
-      return locked;
-    }
-    function addTokenUsage(usage) {
-      const amount = Math.max(0, Number(usage?.total_tokens) || ((Number(usage?.prompt_tokens) || 0) + (Number(usage?.completion_tokens) || 0)));
-      if (!amount) return;
-      if (refreshTokenWindow()) return;
-      state.tokenUsage = Math.min(TOKEN_LIMIT, state.tokenUsage + amount);
-      if (state.tokenUsage >= TOKEN_LIMIT) state.tokenResetAt = Date.now() + TOKEN_RESET_MS;
-      saveTokenLimitState(); updateTokenLimitUI();
-      if (state.tokenUsage >= TOKEN_LIMIT) showToast('Batas 10.000 token tercapai. Tunggu 1 jam untuk melanjutkan.');
-    }
-    setInterval(updateTokenLimitUI, 1000);
-    byId('tokenLimitContinue')?.addEventListener('click', () => {
-      refreshTokenWindow();
-      if (state.tokenResetAt === -1) {
-        state.tokenResetAt = 0; state.tokenUsage = 0; saveTokenLimitState();
-        updateTokenLimitUI(); showToast('Token sudah direset. Penggunaan AI bisa dilanjutkan.');
-      }
-    });
-
     /* ========================================================================
        MESSAGING FLOW & TYPING SIMULATION
        ======================================================================== */
@@ -3627,6 +3567,7 @@
       if (content) detectAndSaveUserName(content);
       const chat = getActiveChat(); if (!chat) return;
       syncCombinedPendingFiles();
+      if (!quotaGate(estimateTokens(content) + estimateTokens(state.pendingFileText || ''))) return;
       const images = state.pendingImages.length
         ? state.pendingImages.map(i => i.dataUrl)
         : (state.pendingImage ? [state.pendingImage.dataUrl] : []);
@@ -3875,6 +3816,8 @@
     }
 
     async function triggerAIResponse(userPrompt, imageBase64 = null, fileText = '') {
+      if (!quotaGate(0)) return;
+      quota.pending = 0; state.lastTurnTokens = 0; state.quotaInputEst = estimateTokens(userPrompt) + estimateTokens(fileText); state.quotaCut = false;
       state.isGenerating = true;
       state.abortController = new AbortController();
       updateInputControls();
@@ -3936,6 +3879,10 @@
       try {
         const finalRes = await fetchGroqResponse(userPrompt, (_token, fullText, extra) => {
           aiMsg.content = fullText;
+          if (TOKEN_QUOTA.enabled && typeof fullText === 'string') {
+            quota.pending = Math.max(TOKEN_QUOTA.minPerChat, (state.quotaInputEst || 0) + (fullText.length + String((extra && extra.thinking) || aiMsg.thinking || '').length) / QUOTA_CHARS_PER_TOKEN); quotaRenderSoon();
+            if (quota.used + quota.pending >= TOKEN_QUOTA.limit && !state.quotaCut) { state.quotaCut = true; try { state.abortController && state.abortController.abort(); } catch (_) {} }
+          }
           if (extra?.thinking) aiMsg.thinking = extra.thinking;
           if (Array.isArray(extra?.tools) && extra.tools.length) aiMsg.toolsUsed = extra.tools.slice();
           if (getActiveChat()?.id === activeChatId) scheduleStreamPaint(fullText, extra);
@@ -3965,11 +3912,11 @@
         aiMsg.streaming = false;
         if (error.name === 'AbortError') {
           if (!aiMsg.content) {
-            aiMsg.content = 'Generasi dihentikan.';
-            aiMsg.truncated = false;
+            if (state.quotaCut) { aiMsg.content = 'Batas token tercapai sebelum AI sempat menjawab. Tekan Lanjutkan setelah batas direset.'; aiMsg.truncated = true; aiMsg.truncateReason = 'quota'; }
+            else { aiMsg.content = 'Generasi dihentikan.'; aiMsg.truncated = false; }
           } else {
             aiMsg.truncated = true;
-            aiMsg.truncateReason = 'stopped';
+            aiMsg.truncateReason = state.quotaCut ? 'quota' : 'stopped';
           }
         } else {
           console.error('NanoAi request failed:', error);
@@ -3989,6 +3936,7 @@
         if (state.streamFrame) { cancelAnimationFrame(state.streamFrame); state.streamFrame = null; }
         if (liveRow) liveRow.classList.remove('is-streaming');
         finalizeAiMsg(aiMsg);
+        quotaSettle(state.lastTurnTokens > 0 ? state.lastTurnTokens + (state.quotaInputEst || 0) : 0, true); state.quotaCut = false;
         state.abortController = null;
         state.isGenerating = false;
         state.typingTimeout = null;
@@ -3999,7 +3947,6 @@
         if (getActiveChat()?.id === activeChatId) {
           renderMessages();
           if (appSettings.autoArtifacts !== false) maybeAutoOpenArtifact(aiMsg);
-          // Batas token terbatas: konteks tidak pernah dipadatkan otomatis.
         }
         if (chat.messages.length === 2 && !chat.titleGenerated && chat.messages[0]?.role === 'user' && chat.messages[1]?.role === 'ai') {
           chat.titleGenerated = true;
@@ -4031,6 +3978,7 @@
       if (state.isGenerating) return;
       const chat = getActiveChat();
       if (!chat || chat.messages.length === 0) return;
+      { const lu = [...chat.messages].reverse().find(m => m.role === 'user'); if (!quotaGate(lu ? estimateTokens(lu.content) : 0)) return; }
 
       const lastAi = chat.messages[chat.messages.length - 1];
       if (lastAi && lastAi.role === 'ai' && lastAi.content && !lastAi.streaming) {
@@ -4492,7 +4440,7 @@
     const GROQ_CONTEXT_LIMIT = 131072;
     const appSettings = {
       temperature: 0.7, maxTokens: 0, autoFallback: true,
-      maxContextMessages: 0, customSystemPrompt: '', keepFileContext: true, reasoningEffort: 'low', autoTools: true, autoCompact: true, autoArtifacts: true,
+      maxContextMessages: 0, customSystemPrompt: '', keepFileContext: true, reasoningEffort: 'low', autoTools: true, autoArtifacts: true,
       fontSize: 14, enterToSend: false,
       ttsVoice: '', ttsRate: 1,
       backupDays: 7, lastBackup: 0, lastBackupPrompt: 0, installedAt: 0,
@@ -4700,11 +4648,8 @@
       const detailReal = hasReal
         ? ` · in ${fmtNum(chat.lastUsage.prompt_tokens)} / out ${fmtNum(chat.lastUsage.completion_tokens)}`
         : '';
-      const compactBtn = (chat && chat.messages.length >= 6)
-        ? ' <button type="button" id="compactCtxBtn" class="compact-btn" title="Ringkas pesan lama biar hemat token">Padatkan</button>'
-        : '';
       el.className = 'token-indicator' + (pct > 85 ? ' danger' : pct > 60 ? ' warn' : '');
-      el.innerHTML = `<span>${leftLabel}</span><span>${pct.toFixed(pct < 10 ? 2 : 1)}% dari ${fmtNum(GROQ_CONTEXT_LIMIT)}${detailReal}${typed ? ` · draf ≈ ${fmtNum(typed)}` : ''}${compactBtn}</span>`;
+      el.innerHTML = `<span>${leftLabel}</span><span>${pct.toFixed(pct < 10 ? 2 : 1)}% dari ${fmtNum(GROQ_CONTEXT_LIMIT)}${detailReal}${typed ? ` · draf ≈ ${fmtNum(typed)}` : ''}</span>`;
     }
     (function wrapForTokens() {
       const rm = renderMessages; renderMessages = function () { const r = rm.apply(this, arguments); try { updateTokenIndicator(); } catch (_) {} return r; };
@@ -5520,13 +5465,14 @@ Permintaan user:
         length: 'Respons terpotong karena batas token.',
         unclosed_code: 'Respons berhenti di tengah blok kode.',
         stopped: 'Respons dihentikan sebelum selesai.',
+        quota: 'Batas token tercapai. Lanjutkan setelah batas direset.',
         error: `Koneksi terputus${msg.truncateError ? ` (${escapeHtml(msg.truncateError)})` : ''}.`
       };
       const label = reasonMap[msg.truncateReason] || 'Respons terpotong sebelum selesai.';
       return `
         <div class="continue-bar">
           <span class="continue-bar-info"><span class="continue-bar-dot" aria-hidden="true"></span><span>${label}</span></span>
-          <button type="button" class="continue-btn" data-continue-msg="${msgIdx}">Lanjutkan ↻</button>
+          <button type="button" class="continue-btn" data-continue-msg="${msgIdx}"${quotaLocked() ? ' disabled' : ''}>${quotaLocked() ? 'Lanjutkan · ' + quotaFmtTime(quota.lockedUntil - Date.now()) : 'Lanjutkan ↻'}</button>
         </div>
       `;
     }
@@ -5536,6 +5482,8 @@ Permintaan user:
       if (!chat || state.isGenerating) return;
       const msg = chat.messages[msgIdx];
       if (!msg || msg.role !== 'ai') return;
+      if (!quotaGate(0)) return;
+      state.quotaCut = false; state.lastTurnTokens = 0;
 
       const baseContent = String(msg.content || '');
       const hasOpenFence = ((baseContent.match(/```/g) || []).length % 2 === 1);
@@ -5569,6 +5517,7 @@ Permintaan user:
       state.abortController = abortController;
       const primaryModel = GROQ_MODELS[state.selectedGroqModel]?.id || GROQ_MODEL_TEXT;
       let appended = '', finishReason = null, usage = null;
+      quota.pending = 0;
       let rafId = null, lastPaint = 0;
 
       const paint = (force = false) => {
@@ -5630,6 +5579,10 @@ Permintaan user:
             const tok = pkt.choices?.[0]?.delta?.content;
             if (typeof tok === 'string' && tok) {
               appended += tok;
+              if (TOKEN_QUOTA.enabled) {
+                quota.pending = appended.length / QUOTA_CHARS_PER_TOKEN; quotaRenderSoon();
+                if (quota.used + quota.pending >= TOKEN_QUOTA.limit && !state.quotaCut) { state.quotaCut = true; abortController.abort(); }
+              }
               paint(false);
             }
           } catch (_) {}
@@ -5670,7 +5623,7 @@ Permintaan user:
         msg.content = baseContent + appended;
         msg.truncated = true;
         if (err.name === 'AbortError') {
-          msg.truncateReason = 'stopped';
+          msg.truncateReason = state.quotaCut ? 'quota' : 'stopped';
         } else {
           msg.truncateReason = 'error';
           msg.truncateError = err.message;
@@ -5678,6 +5631,7 @@ Permintaan user:
         }
       } finally {
         msg.streaming = false;
+        quotaSettle(usage ? (Number(usage.completion_tokens) || 0) : 0); state.quotaCut = false;
         state.isGenerating = false;
         state.abortController = null;
         updateInputControls();
@@ -5863,51 +5817,6 @@ Permintaan user:
       showToast('Obrolan dicabangkan ke chat baru');
     }
 
-    async function maybeAutoCompactContext(chat, force = false) {
-      if (!chat || !Array.isArray(chat.messages) || chat.messages.length < 8) {
-        if (force) showToast('Obrolan masih pendek, belum perlu dipadatkan.');
-        return;
-      }
-      let total = 0;
-      chat.messages.forEach(m => { if (typeof m.content === 'string') total += estimateTokens(m.content); });
-      if (!force && total < GROQ_CONTEXT_LIMIT * 0.72) return;
-      const keepTail = 6;
-      const older = chat.messages.slice(0, -keepTail);
-      if (older.length < 2) return;
-      if (force) showToast('Memadatkan konteks percakapan...');
-      try {
-        const transcript = older.map(m => `${m.role === 'user' ? 'User' : 'AI'}: ${String(m.content || '').slice(0, 800)}`).join('\n');
-        const resp = await fetch(GROQ_ENDPOINT, {
-          method: 'POST',
-          headers: GROQ_API_KEY ? { 'Authorization': `Bearer ${GROQ_API_KEY}`, 'Content-Type': 'application/json' } : { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: GROQ_MODELS.fast.id,
-            stream: false,
-            temperature: 0.2,
-            max_tokens: 500,
-            messages: [
-              { role: 'system', content: 'Ringkas riwayat percakapan berikut secara padat (maks 180 kata) dengan mempertahankan fakta penting, keputusan, nama variabel/file, dan konteks yang masih dibutuhkan.' },
-              { role: 'user', content: transcript }
-            ]
-          })
-        });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const data = await resp.json();
-        const summary = String(data.choices?.[0]?.message?.content || '').trim();
-        if (!summary) return;
-        const tail = chat.messages.slice(-keepTail);
-        chat.messages = [
-          { id: 'msg_cmp_' + Date.now(), role: 'user', content: `[RINGKASAN KONTEKS SEBELUMNYA]\n${summary}`, timestamp: getCurrentTime() },
-          ...tail
-        ];
-        chat.updatedAt = Date.now();
-        saveToStorage();
-        renderMessages();
-        showToast('Konteks dipadatkan — token lebih hemat!');
-      } catch (err) {
-        if (force) showToast('Gagal memadatkan konteks: ' + err.message);
-      }
-    }
 
     /* ---------- Projects (Ruang Kerja) ---------- */
     function loadProjects() {
@@ -5966,8 +5875,6 @@ Permintaan user:
       if (rSel) { rSel.value = appSettings.reasoningEffort || 'low'; rSel.addEventListener('change', () => { appSettings.reasoningEffort = rSel.value; saveAppSettings(); }); }
       const at = byId('setAutoTools');
       if (at) { at.checked = appSettings.autoTools !== false; at.addEventListener('change', () => { appSettings.autoTools = at.checked; saveAppSettings(); }); }
-      const ac = byId('setAutoCompact');
-      if (ac) { ac.checked = appSettings.autoCompact !== false; ac.addEventListener('change', () => { appSettings.autoCompact = ac.checked; saveAppSettings(); }); }
       const aa = byId('setAutoArtifacts');
       if (aa) { aa.checked = appSettings.autoArtifacts !== false; aa.addEventListener('change', () => { appSettings.autoArtifacts = aa.checked; saveAppSettings(); }); }
 
@@ -5992,7 +5899,6 @@ Permintaan user:
 
       // Manual compact button
       byId('tokenIndicator')?.addEventListener('click', e => {
-        if (e.target.closest('#compactCtxBtn')) { e.preventDefault(); showToast('Pemadatan konteks dinonaktifkan pada batas token.'); }
       });
 
       // Projects events
@@ -6071,109 +5977,86 @@ Permintaan user:
     }
 
 
-
-    /* =====================================================================
-       NANOAI STUDIO: HTML/CSS/JS ANIMATION -> MP4
-       ===================================================================== */
-    const studioDefaultCode = `<!doctype html>
-<html><head><meta charset="utf-8"><style>
-*{box-sizing:border-box}body{margin:0;height:100vh;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#24324b,#080b12 65%);font-family:Arial;color:white}
-.scene{text-align:center}.orb{width:130px;height:130px;border-radius:50%;margin:auto;background:linear-gradient(135deg,#fff,#5b9cff 45%,#7045c8);box-shadow:0 0 55px #4b8cff;animation:float 2s ease-in-out infinite alternate}.title{font-size:32px;font-weight:800;margin-top:28px;letter-spacing:3px;animation:pulse 1.5s infinite alternate}
-@keyframes float{to{transform:translateY(-35px) rotate(25deg);filter:hue-rotate(55deg)}}@keyframes pulse{to{opacity:.55;letter-spacing:8px}}
-</style></head><body><div class="scene"><div class="orb"></div><div class="title">NANOAI STUDIO</div></div></body></html>`;
-    let studioFFmpeg = null;
-    const studioById = id => document.getElementById(id);
-    function studioSetStatus(message, progress) {
-      studioById('videoStudioStatus').textContent = message;
-      if (progress !== undefined) studioById('videoStudioProgress').style.width = Math.max(0,Math.min(100,progress)) + '%';
-    }
-    function studioPreview() {
-      const frame = studioById('videoStudioFrame');
-      frame.srcdoc = studioById('videoStudioCode').value;
-      studioById('videoStudioResult').hidden = true;
-      studioById('videoStudioDownload').style.display = 'none';
-      studioSetStatus('Preview diperbarui.',0);
-    }
-    async function studioLoadFFmpeg() {
-      if (studioFFmpeg) return studioFFmpeg;
-      studioSetStatus('Memuat FFmpeg.wasm dari CDN...',3);
-      const mod = await import('https://esm.sh/@ffmpeg/ffmpeg@0.12.10');
-      const util = await import('https://esm.sh/@ffmpeg/util@0.12.1');
-      const ff = new mod.FFmpeg();
-      ff.on('progress', ({ progress }) => studioSetStatus('Mengonversi video ke MP4...',65 + Math.round(progress*34)));
-      await ff.load({
-        coreURL: await util.toBlobURL('https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.js','text/javascript'),
-        wasmURL: await util.toBlobURL('https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd/ffmpeg-core.wasm','application/wasm')
-      });
-      studioFFmpeg = {ff, fetchFile:util.fetchFile};
-      return studioFFmpeg;
-    }
-    async function studioRenderMP4() {
-      const btn = studioById('studioRenderBtn');
-      if (btn.disabled) return;
-      btn.disabled = true;
-      const duration = 5, fps = 20, width = 960, height = 540;
-      let stream, recorder, chunks = [], timer;
+    /* ========================================================================
+       BATAS TOKEN: maks 10.000 token, habis = tunggu 1 jam lalu reset ke 0%
+       (ubah limit/resetMs di bawah; enabled:false untuk mematikan fitur)
+       ======================================================================== */
+    const TOKEN_QUOTA = { enabled: true, limit: 10000, minPerChat: 100, resetMs: 60 * 60 * 1000, key: 'nano_ai_token_quota_v1' };
+    const quota = { used: 0, pending: 0, lockedUntil: 0, _saveT: null, _ph: '', _raf: 0 };
+    const QUOTA_CHARS_PER_TOKEN = 3.8;
+    function quotaLoad() {
       try {
-        const frame = studioById('videoStudioFrame');
-        frame.srcdoc = studioById('videoStudioCode').value;
-        await new Promise(resolve => { frame.onload = () => setTimeout(resolve,500); setTimeout(resolve,1800); });
-        const doc = frame.contentDocument;
-        if (!doc || !doc.body) throw new Error('Preview tidak dapat diakses. Periksa source HTML.');
-        if (!window.html2canvas) {
-          await new Promise((resolve,reject)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=resolve;sc.onerror=()=>reject(new Error('Gagal memuat html2canvas dari CDN.'));document.head.appendChild(sc);});
-        }
-        const canvas = document.createElement('canvas'); canvas.width=width; canvas.height=height;
-        const ctx = canvas.getContext('2d');
-        stream = canvas.captureStream(fps);
-        const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-        recorder = new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
-        recorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
-        const stopped = new Promise(resolve => recorder.onstop=resolve);
-        recorder.start();
-        const start = performance.now(); let frameNo=0;
-        while (performance.now()-start < duration*1000) {
-          const shot = await window.html2canvas(doc.documentElement,{width:width,height:height,windowWidth:width,windowHeight:height,scale:1,backgroundColor:null,logging:false});
-          ctx.clearRect(0,0,width,height); ctx.drawImage(shot,0,0,width,height);
-          frameNo++;
-          studioSetStatus('Merekam frame '+frameNo+'...',Math.min(60,frameNo/(duration*fps)*60));
-          await new Promise(r=>setTimeout(r,Math.max(0,1000/fps-(performance.now()-start)% (1000/fps))));
-        }
-        recorder.stop(); await stopped; stream.getTracks().forEach(t=>t.stop());
-        studioSetStatus('Menyiapkan konversi MP4...',62);
-        const {ff,fetchFile}=await studioLoadFFmpeg();
-        await ff.writeFile('input.webm',await fetchFile(new Blob(chunks,{type:'video/webm'})));
-        await ff.exec(['-i','input.webm','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p','-movflags','+faststart','output.mp4']);
-        const data=await ff.readFile('output.mp4');
-        const url=URL.createObjectURL(new Blob([data.buffer],{type:'video/mp4'}));
-        const video=studioById('videoStudioResult'); video.src=url; video.hidden=false;
-        const link=studioById('videoStudioDownload'); link.href=url; link.download='nanoai-render-'+Date.now()+'.mp4'; link.style.display='inline-block';
-        studioSetStatus('Render selesai. MP4 siap diputar dan diunduh.',100);
-      } catch(err) {
-        if(recorder && recorder.state!=='inactive') recorder.stop();
-        if(stream) stream.getTracks().forEach(t=>t.stop());
-        studioSetStatus('Render gagal: '+(err?.message||err),0);
-      } finally { btn.disabled=false; }
+        const r = JSON.parse(localStorage.getItem(TOKEN_QUOTA.key) || '{}');
+        quota.used = Math.min(TOKEN_QUOTA.limit, Math.max(0, Number(r.used) || 0));
+        quota.lockedUntil = Number(r.lockedUntil) || 0;
+      } catch (_) {}
     }
-    function initVideoStudio() {
-      const modal=studioById('videoStudioModal');
-      if(!modal) return;
-      studioById('videoStudioCode').value=studioDefaultCode;
-      studioById('openVideoStudioBtn')?.addEventListener('click',()=>{modal.classList.add('open');modal.setAttribute('aria-hidden','false');studioPreview();});
-      studioById('closeVideoStudioBtn')?.addEventListener('click',()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');});
-      studioById('studioPreviewBtn')?.addEventListener('click',studioPreview);
-      studioById('studioRenderBtn')?.addEventListener('click',studioRenderMP4);
+    function quotaSave() {
+      clearTimeout(quota._saveT); quota._saveT = null;
+      try { localStorage.setItem(TOKEN_QUOTA.key, JSON.stringify({ used: Math.round(quota.used * 10) / 10, lockedUntil: quota.lockedUntil })); } catch (_) {}
+    }
+    function quotaSaveSoon() { if (!quota._saveT) quota._saveT = setTimeout(quotaSave, 800); }
+    function quotaLocked() { return TOKEN_QUOTA.enabled && quota.lockedUntil > Date.now(); }
+    function quotaFmtTime(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+    function quotaCheckReset() {
+      if (quota.lockedUntil && Date.now() >= quota.lockedUntil) { quota.used = 0; quota.lockedUntil = 0; quotaSave(); return true; }
+      return false;
+    }
+    function quotaConsumeTokens(t) {
+      if (!TOKEN_QUOTA.enabled || !(t > 0)) return false;
+      quota.used = Math.min(TOKEN_QUOTA.limit, quota.used + t);
+      if (quota.used >= TOKEN_QUOTA.limit && !quota.lockedUntil) { quota.lockedUntil = Date.now() + TOKEN_QUOTA.resetMs; quotaSave(); } else quotaSaveSoon();
+      if (!quota._raf) quota._raf = requestAnimationFrame(() => { quota._raf = 0; quotaRender(); });
+      return quota.used >= TOKEN_QUOTA.limit;
+    }
+    function quotaConsumeChars(c) { return quotaConsumeTokens(c / QUOTA_CHARS_PER_TOKEN); }
+    // Pemakaian ASLI dari API (prompt + riwayat + jawaban) dicatat saat request selesai; kalau API tidak melapor, pakai estimasi.
+    function quotaSettle(real, floor) {
+      let amount = Number(real) > 0 ? Number(real) : quota.pending;
+      quota.pending = 0;
+      if (amount > 0) {
+        if (floor) amount = Math.max(TOKEN_QUOTA.minPerChat, amount); // tiap chat minimal minPerChat token
+        quotaConsumeTokens(amount);
+      }
+      quotaSave(); quotaRender();
+    }
+    function quotaRenderSoon() { if (!quota._raf) quota._raf = requestAnimationFrame(() => { quota._raf = 0; quotaRender(); }); }
+    function quotaGate(need = 0) {
+      if (!TOKEN_QUOTA.enabled) return true;
+      if (quotaCheckReset()) quotaRender();
+      if (quotaLocked()) { showToast(`Batas token tercapai. Reset dalam ${quotaFmtTime(quota.lockedUntil - Date.now())}.`); return false; }
+      return true;
+    }
+    function quotaRender() {
+      const bar = byId('quotaBar'); if (!bar) return;
+      if (!TOKEN_QUOTA.enabled) { bar.style.display = 'none'; return; }
+      const locked = quotaLocked();
+      const live = Math.min(TOKEN_QUOTA.limit, quota.used + (quota.pending || 0));
+      const pct = Math.min(100, Math.floor(live / TOKEN_QUOTA.limit * 100));
+      const f = (n) => Math.round(n).toLocaleString('id-ID');
+      const left = locked ? quotaFmtTime(quota.lockedUntil - Date.now()) : '';
+      byId('quotaPct').textContent = pct + '%';
+      byId('quotaFill').style.width = Math.min(100, live / TOKEN_QUOTA.limit * 100).toFixed(1) + '%';
+      byId('quotaSub').textContent = locked ? `Batas tercapai · reset dalam ${left}` : `${f(live)}/${f(TOKEN_QUOTA.limit)} token`;
+      bar.classList.toggle('warn', !locked && pct >= 80);
+      bar.classList.toggle('locked', locked);
+      document.body.classList.toggle('quota-locked', locked);
+      if (chatInputEl) chatInputEl.placeholder = locked ? `Batas token tercapai · reset dalam ${left}` : quota._ph;
+      document.querySelectorAll('.continue-btn').forEach((b) => { b.disabled = locked; b.textContent = locked ? `Lanjutkan · ${left}` : 'Lanjutkan ↻'; });
+    }
+    function initTokenQuota() {
+      quotaLoad();
+      quota._ph = chatInputEl ? chatInputEl.placeholder : '';
+      quotaCheckReset(); quotaRender();
+      setInterval(() => { if (quotaCheckReset()) showToast('Batas token direset ke 0%. Lu bisa chat lagi.'); quotaRender(); }, 1000);
+      window.addEventListener('storage', (e) => { if (e.key === TOKEN_QUOTA.key) { quotaLoad(); quotaRender(); } });
+      window.addEventListener('beforeunload', quotaSave);
     }
 
-    window.addEventListener('DOMContentLoaded', () => { initApp(); initVideoStudio(); });
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
-  <div class="token-limit-overlay" id="tokenLimitOverlay" role="dialog" aria-modal="true" aria-labelledby="tokenLimitTitle">
-    <div class="token-limit-dialog">
-      <h3 id="tokenLimitTitle">Batas token tercapai</h3>
-      <p>Penggunaan AI sudah mencapai 10.000 token. Akses akan terbuka kembali setelah waktu reset selesai. Fitur pemadatan konteks tidak digunakan.</p>
-      <div class="token-limit-countdown" id="tokenLimitCountdown">01:00:00</div>
-      <button type="button" id="tokenLimitContinue" disabled>Lanjutkan</button>
-    </div>
-  </div>
 </body>
 </html>
